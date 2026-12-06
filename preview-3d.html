@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="zh-Hant" data-theme="iching">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#040a14">
+  <meta name="description" content="觀象：易經卜卦、八字、紫微斗數、西洋星盤與合盤，排盤與解讀都在你的裝置上完成。">
+  <title>觀象・3D 試看</title>
+  <meta name="robots" content="noindex">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC&family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@600;700&display=swap">
+  <link rel="stylesheet" href="style.css">
+  <script src="js/prefs.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="index.html" aria-label="觀象 首頁">觀象</a>
+    <button class="menu-btn" type="button" aria-expanded="false" aria-controls="site-menu"><span>全部功能</span></button>
+  </header>
+  <nav class="site-menu" id="site-menu" aria-label="全部功能" hidden><section><h2>問一件事</h2><div class="menu-items"><a href="iching.html"><i aria-hidden="true">卦</i>易經卜卦</a><a href="qian.html"><i aria-hidden="true">籤</i>媽祖靈籤</a><a href="tarot.html"><i aria-hidden="true">牌</i>塔羅</a><a href="qimen.html"><i aria-hidden="true">奇</i>奇門遁甲</a></div></section><section><h2>看自己的命</h2><div class="menu-items"><a href="profile.html"><i aria-hidden="true">命</i>我的命盤</a><a href="year.html"><i aria-hidden="true">年</i>年度運勢</a><a href="bazi.html"><i aria-hidden="true">八</i>八字</a><a href="ziwei.html"><i aria-hidden="true">紫</i>紫微斗數</a><a href="astro.html"><i aria-hidden="true">星</i>星盤</a><a href="compat.html"><i aria-hidden="true">合</i>合盤</a><a href="numerology.html"><i aria-hidden="true">數</i>生命靈數</a><a href="name.html"><i aria-hidden="true">名</i>姓名學</a><a href="palm.html"><i aria-hidden="true">掌</i>手相</a></div></section><section><h2>挑日子</h2><div class="menu-items"><a href="almanac.html"><i aria-hidden="true">曆</i>農民曆</a><a href="taisui.html"><i aria-hidden="true">歲</i>犯太歲</a></div></section><section><h2>其他</h2><div class="menu-items"><a href="index.html" class="current" aria-current="page"><i aria-hidden="true">首</i>首頁</a><a href="catalog.html"><i aria-hidden="true">易</i>六十四卦</a><a href="about.html"><i aria-hidden="true">源</i>依據與來源</a><a href="settings.html"><i aria-hidden="true">設</i>設定</a></div></section></nav>
+  <h1 class="sr-only">觀象・今日</h1>
+
+  <main class="home">
+    <section class="hello" id="hello"></section>
+    <section class="card ask-box">
+      <form id="ask-any" autocomplete="off">
+        <label for="ask-any-input" class="sr-only">想問什麼？</label>
+        <div class="ask-row"><input id="ask-any-input" type="text" maxlength="60" placeholder="想問什麼？例如：該不該換工作" enterkeyhint="go"><button class="primary" type="submit">問</button></div>
+      </form>
+      <div id="ask-any-out"></div>
+    </section>
+    <section class="card today-card" id="today-card"></section>
+
+    <section class="tiles-block" aria-labelledby="tiles-ask">
+      <h2 class="tiles-title" id="tiles-ask">問一件事</h2>
+      <div class="tiles">
+        <a class="cover t-iching" href="iching.html"><img src="images/hex/01.jpg" alt="" decoding="async"><span class="cover-text"><b>易經卜卦</b><small>先給結論再說原因</small></span></a>
+        <a class="cover t-qian" href="qian.html"><img src="images/hex/20.jpg" alt="" decoding="async"><span class="cover-text"><b>媽祖靈籤</b><small>擲筊、抽籤、籤解</small></span></a>
+        <a class="cover t-tarot" href="tarot.html"><img src="images/tarot-ink/m00.jpg" alt="" decoding="async"><span class="cover-text"><b>塔羅</b><small>像聊天一樣問牌</small></span></a>
+        <a class="cover t-qimen" href="qimen.html"><img src="images/hex/07.jpg" alt="" decoding="async"><span class="cover-text"><b>奇門遁甲</b><small>好時辰、吉方</small></span></a>
+      </div>
+    </section>
+
+    <section class="tiles-block" aria-labelledby="tiles-me">
+      <h2 class="tiles-title" id="tiles-me">看命・挑日子</h2>
+      <div class="tiles">
+        <a class="cover t-profile" href="profile.html"><img src="images/tarot-ink/m21.jpg" alt="" decoding="async"><span class="cover-text"><b>我的命盤</b><small>八字、紫微、星盤</small></span></a>
+        <a class="cover t-year" href="year.html"><img src="images/tarot-ink/m10.jpg" alt="" decoding="async"><span class="cover-text"><b>年度運勢</b><small>今年、明年的重點</small></span></a>
+        <a class="cover t-almanac" href="almanac.html"><img src="images/hex/11.jpg" alt="" decoding="async"><span class="cover-text"><b>農民曆</b><small>宜忌、吉時、擇日</small></span></a>
+        <a class="cover t-taisui" href="taisui.html"><img src="images/hex/51.jpg" alt="" decoding="async"><span class="cover-text"><b>犯太歲</b><small>每月運勢、車關</small></span></a>
+      </div>
+      <p class="hint tiles-more">八字、紫微、星盤、合盤、生命靈數、姓名學、手相，都在右上角「全部功能」。</p>
+    </section>
+
+    <section class="card people-card">
+      <h2>家人今日</h2>
+      <div id="today-people"></div>
+    </section>
+
+    <section class="tiles-block" aria-labelledby="rail-daily">
+      <h2 class="tiles-title" id="rail-daily">今天的一卦一牌</h2>
+      <div class="rail rail-cards">
+        <section class="card daily">
+          <h3>今日一卦 <span class="daily-ganzhi" id="today-ganzhi"></span></h3>
+          <div class="daily-hex" id="today-hex"></div>
+        </section>
+        <section class="card today-tarot" id="today-tarot"></section>
+      </div>
+    </section>
+  </main>
+
+  <footer>占卜與命理是整理思緒的工具，不能預測未來。健康、法律、財務的決定，請找專業人士。</footer>
+
+  <script src="js/hexagrams-1.js"></script>
+  <script src="js/hexagrams-2.js"></script>
+  <script src="js/lunar-data.js"></script>
+  <script src="js/divination.js"></script>
+  <script src="js/texts.js"></script>
+  <script src="js/reading.js"></script>
+  <script src="js/najia.js"></script>
+  <script src="js/birth.js"></script>
+  <script src="js/bazi.js"></script>
+  <script src="js/almanac.js"></script>
+  <script src="js/tarot-cards.js"></script>
+  <script src="js/tarot-minor.js"></script>
+  <script src="js/taisui.js"></script>
+  <script src="js/home.js"></script>
+  <script src="js/cosmos3d.js"></script>
+  <script src="js/ask-router.js"></script>
+  <script src="js/share.js"></script>
+  <script src="js/flow.js"></script>
+  <script src="js/pwa.js"></script>
+  <script src="js/glossary.js"></script>
+</body>
+</html>
