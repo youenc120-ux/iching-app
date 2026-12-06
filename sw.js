@@ -2,7 +2,7 @@
 // 每次網站更新會換一個 CACHE 名稱：新版 service worker 安裝時一次把所有檔案（繞過瀏覽器暫存）抓齊，
 // 之後換頁直接從手機裡的快取拿，不用等網路；下次開啟時就換成新版，新舊檔案不會混在一起。
 // 本機開發（localhost）時一律先拿網路上的最新檔，改了檔案重新整理就看得到。
-const CACHE = "iching-v44";
+const CACHE = "iching-v45";
 const FILES = [
   "./", "index.html", "iching.html", "name.html", "numerology.html", "almanac.html", "qian.html", "tarot.html", "catalog.html", "bazi.html", "ziwei.html", "astro.html", "compat.html", "about.html", "palm.html", "taisui.html", "settings.html", "profile.html", "qimen.html", "year.html", "images/palm-cover.svg",
   "style.css", "manifest.webmanifest",

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#0d0b1e">
+  <meta name="theme-color" content="#040a14">
   <meta name="description" content="觀象：易經卜卦、八字、紫微斗數、西洋星盤與合盤，排盤與解讀都在你的裝置上完成。">
   <title>觀象</title>
   <link rel="manifest" href="manifest.webmanifest">
@@ -18,38 +18,50 @@
 <body>
   <header class="topbar">
     <a class="brand" href="index.html" aria-label="觀象 首頁">觀象</a>
-    <nav class="nav" aria-label="功能"><a href="index.html" class="current" aria-current="page">首頁</a><a href="profile.html">我的命盤</a><a href="year.html">年度運勢</a><a href="almanac.html">農民曆</a><a href="taisui.html">犯太歲</a><a href="iching.html">卜卦</a><a href="qian.html">求籤</a><a href="tarot.html">塔羅</a><a href="qimen.html">奇門遁甲</a><a href="bazi.html">八字</a><a href="ziwei.html">紫微斗數</a><a href="astro.html">星盤</a><a href="compat.html">合盤</a><a href="numerology.html">生命靈數</a><a href="name.html">姓名學</a><a href="palm.html">手相</a><a href="catalog.html">六十四卦</a><a href="about.html">依據與來源</a><a href="settings.html">設定</a></nav>
+    <button class="menu-btn" type="button" aria-expanded="false" aria-controls="site-menu"><span>全部功能</span></button>
   </header>
+  <nav class="site-menu" id="site-menu" aria-label="全部功能" hidden><section><h2>問一件事</h2><div class="menu-items"><a href="iching.html"><i aria-hidden="true">卦</i>易經卜卦</a><a href="qian.html"><i aria-hidden="true">籤</i>媽祖靈籤</a><a href="tarot.html"><i aria-hidden="true">牌</i>塔羅</a><a href="qimen.html"><i aria-hidden="true">奇</i>奇門遁甲</a></div></section><section><h2>看自己的命</h2><div class="menu-items"><a href="profile.html"><i aria-hidden="true">命</i>我的命盤</a><a href="year.html"><i aria-hidden="true">年</i>年度運勢</a><a href="bazi.html"><i aria-hidden="true">八</i>八字</a><a href="ziwei.html"><i aria-hidden="true">紫</i>紫微斗數</a><a href="astro.html"><i aria-hidden="true">星</i>星盤</a><a href="compat.html"><i aria-hidden="true">合</i>合盤</a><a href="numerology.html"><i aria-hidden="true">數</i>生命靈數</a><a href="name.html"><i aria-hidden="true">名</i>姓名學</a><a href="palm.html"><i aria-hidden="true">掌</i>手相</a></div></section><section><h2>挑日子</h2><div class="menu-items"><a href="almanac.html"><i aria-hidden="true">曆</i>農民曆</a><a href="taisui.html"><i aria-hidden="true">歲</i>犯太歲</a></div></section><section><h2>其他</h2><div class="menu-items"><a href="index.html" class="current" aria-current="page"><i aria-hidden="true">首</i>首頁</a><a href="catalog.html"><i aria-hidden="true">易</i>六十四卦</a><a href="about.html"><i aria-hidden="true">源</i>依據與來源</a><a href="settings.html"><i aria-hidden="true">設</i>設定</a></div></section></nav>
   <h1 class="sr-only">觀象・今日</h1>
 
   <main class="home">
     <section class="hello" id="hello"></section>
     <section class="card ask-box">
       <form id="ask-any" autocomplete="off">
-        <label for="ask-any-input">想問什麼？</label>
-        <div class="ask-row"><input id="ask-any-input" type="text" maxlength="60" placeholder="例如：我該不該換工作？下個月哪天適合搬家？" enterkeyhint="go"><button class="primary" type="submit">問</button></div>
+        <label for="ask-any-input" class="sr-only">想問什麼？</label>
+        <div class="ask-row"><input id="ask-any-input" type="text" maxlength="60" placeholder="想問什麼？例如：該不該換工作" enterkeyhint="go"><button class="primary" type="submit">問</button></div>
       </form>
       <div id="ask-any-out"></div>
     </section>
     <section class="card today-card" id="today-card"></section>
 
-    <section class="rail-block" aria-labelledby="rail-ask">
-      <h2 class="rail-title" id="rail-ask">問一件事</h2>
-      <div class="rail rail-big">
-        <a class="cover t-iching" href="iching.html"><img src="images/hex/01.jpg" alt="" decoding="async"><span class="cover-text"><b>易經卜卦</b><small>金錢卦、蓍草、梅花易數，一爻一爻起</small></span></a>
-        <a class="cover t-qian" href="qian.html"><img src="images/hex/20.jpg" alt="" decoding="async"><span class="cover-text"><b>媽祖靈籤</b><small>擲筊請示、搖籤筒，六十甲子籤</small></span></a>
-        <a class="cover t-tarot" href="tarot.html"><img src="images/tarot-ink/m00.jpg" alt="" decoding="async"><span class="cover-text"><b>塔羅</b><small>像聊天一樣問牌，還能追問</small></span></a>
-        <a class="cover t-qimen" href="qimen.html"><img src="images/hex/07.jpg" alt="" decoding="async"><span class="cover-text"><b>奇門遁甲</b><small>這個時辰做這件事好不好、往哪個方向</small></span></a>
+    <section class="tiles-block" aria-labelledby="tiles-ask">
+      <h2 class="tiles-title" id="tiles-ask">問一件事</h2>
+      <div class="tiles">
+        <a class="cover t-iching" href="iching.html"><img src="images/hex/01.jpg" alt="" decoding="async"><span class="cover-text"><b>易經卜卦</b><small>先給結論再說原因</small></span></a>
+        <a class="cover t-qian" href="qian.html"><img src="images/hex/20.jpg" alt="" decoding="async"><span class="cover-text"><b>媽祖靈籤</b><small>擲筊、抽籤、籤解</small></span></a>
+        <a class="cover t-tarot" href="tarot.html"><img src="images/tarot-ink/m00.jpg" alt="" decoding="async"><span class="cover-text"><b>塔羅</b><small>像聊天一樣問牌</small></span></a>
+        <a class="cover t-qimen" href="qimen.html"><img src="images/hex/07.jpg" alt="" decoding="async"><span class="cover-text"><b>奇門遁甲</b><small>好時辰、吉方</small></span></a>
       </div>
     </section>
 
+    <section class="tiles-block" aria-labelledby="tiles-me">
+      <h2 class="tiles-title" id="tiles-me">看命・挑日子</h2>
+      <div class="tiles">
+        <a class="cover t-profile" href="profile.html"><img src="images/tarot-ink/m21.jpg" alt="" decoding="async"><span class="cover-text"><b>我的命盤</b><small>八字、紫微、星盤</small></span></a>
+        <a class="cover t-year" href="year.html"><img src="images/tarot-ink/m10.jpg" alt="" decoding="async"><span class="cover-text"><b>年度運勢</b><small>今年、明年的重點</small></span></a>
+        <a class="cover t-almanac" href="almanac.html"><img src="images/hex/11.jpg" alt="" decoding="async"><span class="cover-text"><b>農民曆</b><small>宜忌、吉時、擇日</small></span></a>
+        <a class="cover t-taisui" href="taisui.html"><img src="images/hex/51.jpg" alt="" decoding="async"><span class="cover-text"><b>犯太歲</b><small>每月運勢、車關</small></span></a>
+      </div>
+      <p class="hint tiles-more">八字、紫微、星盤、合盤、生命靈數、姓名學、手相，都在右上角「全部功能」。</p>
+    </section>
+
     <section class="card people-card">
-      <h2>今日運勢</h2>
+      <h2>家人今日</h2>
       <div id="today-people"></div>
     </section>
 
-    <section class="rail-block" aria-labelledby="rail-daily">
-      <h2 class="rail-title" id="rail-daily">今天的一卦一牌</h2>
+    <section class="tiles-block" aria-labelledby="rail-daily">
+      <h2 class="tiles-title" id="rail-daily">今天的一卦一牌</h2>
       <div class="rail rail-cards">
         <section class="card daily">
           <h3>今日一卦 <span class="daily-ganzhi" id="today-ganzhi"></span></h3>
@@ -57,37 +69,6 @@
         </section>
         <section class="card today-tarot" id="today-tarot"></section>
       </div>
-    </section>
-
-    <section class="rail-block" aria-labelledby="rail-chart">
-      <h2 class="rail-title" id="rail-chart">看命盤</h2>
-      <div class="rail rail-small">
-        <a class="cover t-profile" href="profile.html"><img src="images/tarot-ink/m21.jpg" alt="" decoding="async"><span class="cover-text"><b>我的命盤總覽</b><small>八字、紫微、星盤一頁看完</small></span></a>
-        <a class="cover t-year" href="year.html"><img src="images/tarot-ink/m10.jpg" alt="" decoding="async"><span class="cover-text"><b>年度運勢</b><small>今年、明年的重點一次看</small></span></a>
-        <a class="cover t-bazi" href="bazi.html"><img src="images/hex/52.jpg" alt="" decoding="async"><span class="cover-text"><b>八字</b><small>四柱、十神、大運流年</small></span></a>
-        <a class="cover t-ziwei" href="ziwei.html"><img src="images/hex/38.jpg" alt="" decoding="async"><span class="cover-text"><b>紫微斗數</b><small>十二宮、四化、大限</small></span></a>
-        <a class="cover t-astro" href="astro.html"><img src="images/tarot-ink/m17.jpg" alt="" decoding="async"><span class="cover-text"><b>星盤</b><small>行星、上升、相位、行運</small></span></a>
-        <a class="cover t-compat" href="compat.html"><img src="images/hex/31.jpg" alt="" decoding="async"><span class="cover-text"><b>合盤</b><small>兩個人合不合</small></span></a>
-        <a class="cover t-numerology" href="numerology.html"><img src="images/hex/26.jpg" alt="" decoding="async"><span class="cover-text"><b>生命靈數</b><small>主命數與流年</small></span></a>
-        <a class="cover t-name" href="name.html"><img src="images/hex/60.jpg" alt="" decoding="async"><span class="cover-text"><b>姓名學</b><small>五格三才、比較名字</small></span></a>
-        <a class="cover t-palm" href="palm.html"><img src="images/palm-cover.svg" alt="" decoding="async"><span class="cover-text"><b>手相</b><small>對照手掌看四條主線</small></span></a>
-      </div>
-    </section>
-
-    <section class="rail-block" aria-labelledby="rail-more">
-      <h2 class="rail-title" id="rail-more">日子與查閱</h2>
-      <div class="rail rail-small">
-        <a class="cover t-almanac" href="almanac.html"><img src="images/hex/14.jpg" alt="" decoding="async"><span class="cover-text"><b>農民曆</b><small>宜忌、吉時、挑好日子</small></span></a>
-        <a class="cover t-taisui" href="taisui.html"><img src="images/hex/51.jpg" alt="" decoding="async"><span class="cover-text"><b>犯太歲・車關</b><small>今年犯不犯太歲、要不要防車關</small></span></a>
-        <a class="cover t-catalog" href="catalog.html"><img src="images/hex/04.jpg" alt="" decoding="async"><span class="cover-text"><b>六十四卦</b><small>原文與白話</small></span></a>
-        <a class="cover t-about" href="about.html"><img src="images/hex/48.jpg" alt="" decoding="async"><span class="cover-text"><b>依據與來源</b><small>每種方法的出處</small></span></a>
-      </div>
-    </section>
-
-    <section class="card">
-      <h2>關於觀象</h2>
-      <p>所有排盤和解讀都在你的裝置上完成，出生資料與占卜紀錄只存在你的瀏覽器裡，不會上傳。</p>
-      <p>原文與排盤規則都查得到出處，解讀則是這個網站依規則做出的判斷。哪些可信、哪些只能參考，寫在<a href="about.html">依據與來源</a>。</p>
     </section>
   </main>
 

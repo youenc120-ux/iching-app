@@ -2,7 +2,7 @@
 
 const SITE_NAME = "觀象";
 // 圖片和網站同一套：星夜底、金色重點
-const POSTER_PAPER = { top: "#241b52", bottom: "#0d0b1e", ink: "#efeaff", muted: "#b4acd8", accent: "#f1d08a", line: "rgba(255,255,255,0.18)", panel: "rgba(255,255,255,0.07)" };
+const POSTER_PAPER = { top: "#0b2233", bottom: "#040a14", ink: "#e6f2f7", muted: "#92b2bf", accent: "#7ce8ff", line: "rgba(255,255,255,0.18)", panel: "rgba(255,255,255,0.07)" };
 const POSTER_THEMES = Object.fromEntries(["iching","bazi","ziwei","astro","qian","almanac","numero","name","tarot","compat"].map((key) => [key, POSTER_PAPER]));
 const POSTER_ELEMENT_COLORS = { 木: "#6fd3a0", 火: "#ff8a6e", 土: "#e8c070", 金: "#c3cad8", 水: "#7cb8ff" };
 const POSTER_SERIF = '"Noto Serif TC", "Songti TC", "PMingLiU", serif';
@@ -20,6 +20,18 @@ function createPoster(themeName, heading) {
   gradient.addColorStop(1, colors.bottom);
   ctx.fillStyle = gradient;
   ctx.fillRect(0, 0, 1080, 1350);
+  // 神秘宇宙：上方一團青光、散落的星點
+  const glow = ctx.createRadialGradient(540, 120, 0, 540, 120, 640);
+  glow.addColorStop(0, "rgba(124,232,255,0.16)");
+  glow.addColorStop(1, "rgba(124,232,255,0)");
+  ctx.fillStyle = glow;
+  ctx.fillRect(0, 0, 1080, 1350);
+  ctx.fillStyle = "rgba(230,242,247,0.45)";
+  for (let i = 0; i < 80; i++) {
+    ctx.beginPath();
+    ctx.arc((i * 337 + 91) % 1080, (i * 571 + 53) % 1350, i % 6 === 0 ? 2.2 : 1.1, 0, Math.PI * 2);
+    ctx.fill();
+  }
   ctx.strokeStyle = colors.line;
   ctx.lineWidth = 2;
   posterRoundRect(ctx, 40, 40, 1000, 1270, 36);

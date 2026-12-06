@@ -14,9 +14,3 @@ if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
   });
 }
 
-// 手機上選單比螢幕寬，要左右滑。載入時把目前這一頁捲到中間，才看得出自己在哪一頁。
-(() => {
-  const nav = document.querySelector(".nav");
-  const current = nav && nav.querySelector(".current");
-  if (current) nav.scrollLeft = current.offsetLeft - (nav.clientWidth - current.offsetWidth) / 2;
-})();

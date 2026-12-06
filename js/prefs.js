@@ -11,7 +11,7 @@ function applyUiPrefs(prefs = readUiPrefs()) {
   if (prefs.elder) root.dataset.elder = "1";
   else delete root.dataset.elder;
   const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.content = root.dataset.mode === "light" ? "#f4f1fa" : "#0d0b1e";
+  if (meta) meta.content = root.dataset.mode === "light" ? "#eef4f7" : "#040a14";
 }
 applyUiPrefs();
 
@@ -22,3 +22,27 @@ const quietTransition = (event) => {
 };
 addEventListener("pagereveal", quietTransition);
 addEventListener("pageswap", quietTransition);
+
+// 「全部功能」選單：右上角的按鈕打開，分成問一件事、看自己的命、挑日子、其他四組
+(() => {
+  const toggle = (open) => {
+    const btn = document.querySelector(".menu-btn");
+    const menu = document.querySelector("#site-menu");
+    if (!btn || !menu) return;
+    open = open ?? menu.hidden;
+    menu.hidden = !open;
+    btn.setAttribute("aria-expanded", String(open));
+    btn.querySelector("span").textContent = open ? "關閉" : "全部功能";
+    document.documentElement.classList.toggle("menu-open", open);
+    if (open) (menu.querySelector(".current") || menu.querySelector("a")).focus({ preventScroll: true });
+  };
+  document.addEventListener("click", (e) => {
+    if (e.target.closest(".menu-btn")) toggle();
+    else if (e.target.closest("#site-menu a")) toggle(false);
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && document.documentElement.classList.contains("menu-open")) { toggle(false); document.querySelector(".menu-btn").focus(); }
+  });
+  // 從別頁按上一頁回來時，選單不要還開著
+  addEventListener("pageshow", () => toggle(false));
+})();

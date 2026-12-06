@@ -232,10 +232,10 @@ function palmOverlay(img, result, lines) {
     for (const d of paths || []) {
       const pts = palmSample(d).map((p) => palmApply(A, p));
       ctx.setLineDash(dashed ? [8 * scale, 6 * scale] : []);
-      ctx.strokeStyle = "rgba(13, 11, 30, 0.55)";
+      ctx.strokeStyle = "rgba(4, 10, 20, 0.55)";
       ctx.lineWidth = 6 * scale;
       ctx.beginPath(); pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.stroke();
-      ctx.strokeStyle = "#f1d08a";
+      ctx.strokeStyle = "#7ce8ff";
       ctx.lineWidth = 3 * scale;
       ctx.stroke();
     }

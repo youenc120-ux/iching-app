@@ -68,7 +68,7 @@ const loadQrLib = () => qrLoading || (qrLoading = new Promise((resolve, reject) 
     }
   };
   segment($("#pref-font"), "font", [["m", "標準"], ["l", "大"], ["xl", "特大"]]);
-  segment($("#pref-mode"), "mode", [["night", "夜空（深色）"], ["light", "淺色"]]);
+  segment($("#pref-mode"), "mode", [["night", "宇宙（深色）"], ["light", "淺色"]]);
   const elder = $("#pref-elder");
   elder.checked = !!prefs.elder;
   elder.addEventListener("change", () => { prefs.elder = elder.checked; save(); });

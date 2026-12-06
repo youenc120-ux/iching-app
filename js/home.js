@@ -36,21 +36,14 @@
   // 今天：農民曆的重點（宜忌、沖煞、吉時、接下來的節氣或節日）
   const today = almanacDay(year, month, day);
   const nextT = today.term ? null : nextTerm(year, month, day);
-  const chips = (words, cls) => el("div", `yiji ${cls}`, words.slice(0, 5).map((w) => el("span", null, w)));
+  const tags = [...today.festivals, today.term ? `今日${today.term}` : null, nextT ? `${nextT.days} 天後${nextT.name}` : null].filter(Boolean);
   document.querySelector("#today-card").append(
-    el("div", "today-head", [
-      el("div", "today-day", String(day)),
-      el("div", null, [
-        el("p", "today-solar", `${year} 年 ${month} 月　星期${WEEKDAYS[today.weekday]}`),
-        el("p", "today-lunar", `農曆${LUNAR_MONTHS[today.lunar.month - 1]}月${lunarDayName(today.lunar.day)}　${today.gz.day}日`),
-        el("p", "today-tags", [...today.festivals, today.term ? `今日${today.term}` : null, nextT ? `${nextT.days} 天後${nextT.name}` : null].filter(Boolean).join("　")),
-      ]),
+    el("p", "today-gz", `${today.gz.year}年・${today.gz.month}月・${today.gz.day}日${tags.length ? `　${tags.join("　")}` : ""}`),
+    el("div", "today-yj", [
+      el("b", "yi", "宜"), el("span", null, today.yi.slice(0, 4).join("、")),
+      el("b", "ji", "忌"), el("span", null, today.ji.slice(0, 4).join("、")),
     ]),
-    el("div", "yiji-row", [
-      el("div", null, [el("h4", "yi", "宜"), chips(today.yi, "yi")]),
-      el("div", null, [el("h4", "ji", "忌"), chips(today.ji, "ji")]),
-    ]),
-    el("p", "today-facts", `${today.jianchu.name}日・${today.god}${today.yellow ? "（黃道）" : "（黑道）"}${today.stars.length ? `・${today.stars.map((x) => x.name).join("、")}` : ""}　沖${today.clashAnimal}　煞${today.sha}　財神${today.caiShen}　吉時：${today.hours.filter((h) => h.good).map((h) => h.branch).join("、")}`),
+    el("p", "today-facts", `${today.yellow ? "黃道吉日" : "黑道日"}${today.stars.length ? `・${today.stars.map((x) => x.name).join("、")}` : ""}・沖${today.clashAnimal}・吉時 ${today.hours.filter((h) => h.good).map((h) => h.branch).join("、")}`),
     (() => { const a = el("a", "link", "看完整農民曆 ›"); a.href = "almanac.html"; return a; })(),
   );
 
@@ -84,9 +77,14 @@
   const hour = now.getHours();
   const greeting = hour < 5 ? "夜深了" : hour < 11 ? "早安" : hour < 14 ? "午安" : hour < 18 ? "下午好" : "晚安";
   const me = people[0] && people[0].name !== "我" ? `，${people[0].name}` : "";
+  // 星軌圓盤：國曆日期、農曆，外圈會慢慢轉
   document.querySelector("#hello").append(
-    el("p", "hello-date", `${month} 月 ${day} 日　星期${WEEKDAYS[today.weekday]}`),
-    el("p", "hello-greet", `${greeting}${me}`),
+    el("div", "orb", [el("div", "orb-face", [
+      el("p", "orb-month", `${month} 月・星期${WEEKDAYS[today.weekday]}`),
+      el("p", "orb-day", String(day)),
+      el("p", "orb-lunar", `農曆${LUNAR_MONTHS[today.lunar.month - 1]}月${lunarDayName(today.lunar.day)}`),
+    ])]),
+    el("p", "hello-greet", [greeting, me ? "，" : "", me ? el("em", null, me.slice(1)) : ""]),
   );
   // 第一次來：簡單說明怎麼用（按「知道了」之後不再出現；設定頁可以叫回來）
   let welcomed = true;

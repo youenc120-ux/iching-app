@@ -673,7 +673,7 @@ function renderDaily() {
 }
 
 // ── 牌背 ──
-const BACKS = [["wine", "酒紅"], ["night", "星夜"], ["jade", "墨綠"], ["ivory", "象牙"]];
+const BACKS = [["cosmos", "星軌"], ["night", "星夜"], ["wine", "酒紅"], ["jade", "墨綠"], ["ivory", "象牙"]];
 function applyBack(key) {
   document.documentElement.dataset.back = key;
   try { localStorage.setItem(TAROT_BACK_KEY, key); } catch { /* 忽略 */ }
@@ -847,7 +847,8 @@ $("#decks").append(...DECKS.map(([key, label]) => {
   });
   return b;
 }));
-applyBack((() => { try { return localStorage.getItem(TAROT_BACK_KEY) || "wine"; } catch { return "wine"; } })());
+// 舊版預設是酒紅（一打開就會存下來），換新介面後改成星軌
+applyBack((() => { try { const k = localStorage.getItem(TAROT_BACK_KEY); return !k || k === "wine" ? "cosmos" : k; } catch { return "cosmos"; } })());
 document.querySelectorAll(".daily-tabs button").forEach((b) => b.addEventListener("click", () => {
   dailyOffset = Number(b.dataset.day);
   document.querySelectorAll(".daily-tabs button").forEach((x) => x.classList.toggle("active", x === b));
