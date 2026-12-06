@@ -134,9 +134,38 @@ function birthInstant(birth) {
 
 const pad2 = (n) => String(n).padStart(2, "0");
 const birthLabel = (birth) => `${birth.year}/${birth.month}/${birth.day} ${pad2(birth.hour)}:${pad2(birth.minute)}`;
-const dstNote = (birth) => (birth.dst
-  ? `出生時當地的鐘比標準時間快 ${birth.dst} 小時（夏令時間），已自動換回標準時間 ${pad2(birth.clock.hour)}:${pad2(birth.clock.minute)} 來排盤。`
-  : "");
+// 真太陽時：用出生地經度與均時差修正鐘面時間（標準時間是以時區的中央經線計）
+function trueSolarClock(birth) {
+  const c = birth.clock || birth;
+  const standardZone = Number(birth.zone) - (birth.dst || 0);
+  if (!Number.isFinite(Number(birth.longitude)) || !Number.isFinite(standardZone)) return null;
+  const longitudeMin = (Number(birth.longitude) - standardZone * 15) * 4;
+  const dayOfYear = Math.round((Date.UTC(c.year, c.month - 1, c.day) - Date.UTC(c.year, 0, 0)) / 86400000);
+  const B = (2 * Math.PI * (dayOfYear - 81)) / 365;
+  const eot = 9.87 * Math.sin(2 * B) - 7.53 * Math.cos(B) - 1.5 * Math.sin(B);
+  const minutes = c.hour * 60 + c.minute + longitudeMin + eot;
+  return { minutes: ((minutes % 1440) + 1440) % 1440, shift: longitudeMin + eot, longitudeMin, eot };
+}
+const hourBranchOfMinutes = (m) => Math.floor((((m + 60) % 1440) + 1440) % 1440 / 120);
+
+// 排盤時給使用者的提醒：夏令時間、真太陽時、出生時間靠近時辰交界
+const dstNote = (birth) => {
+  const notes = [];
+  if (birth.dst) notes.push(`出生時當地的鐘比標準時間快 ${birth.dst} 小時（夏令時間），已自動換回標準時間 ${pad2(birth.clock.hour)}:${pad2(birth.clock.minute)} 來排盤。`);
+  const c = birth.clock || birth;
+  const clockMin = c.hour * 60 + c.minute;
+  const solar = trueSolarClock(birth);
+  const branchName = (m) => `${"子丑寅卯辰巳午未申酉戌亥"[hourBranchOfMinutes(m)]}時`;
+  const hm = (m) => `${pad2(Math.floor(m / 60))}:${pad2(Math.floor(m % 60))}`;
+  const signed = (x) => `${x >= 0 ? "加" : "減"} ${Math.abs(Math.round(x))} 分`;
+  if (solar && hourBranchOfMinutes(solar.minutes) !== hourBranchOfMinutes(clockMin)) {
+    notes.push(`注意：換成「真太陽時」（出生地經度${signed(solar.longitudeMin)}、均時差${signed(solar.eot)}）是 ${hm(solar.minutes)}，屬${branchName(solar.minutes)}，和鐘面時間的${branchName(clockMin)}不同。本站照台灣多數命理師的習慣用鐘面時間排盤；如果你的命理師用真太陽時，時柱和紫微的命宮會不一樣。`);
+  } else {
+    const toEdge = Math.min(...[0, 120].map((k) => Math.abs(((clockMin + 60) % 120) - k)));
+    if (toEdge <= 10) notes.push(`出生時間離時辰交界只差 ${toEdge} 分鐘，如果出生時間記得不太準，時辰可能是前一個或後一個。`);
+  }
+  return notes.join("\n");
+};
 
 // ── 城市搜尋（Open-Meteo 的免費地名查詢）──
 async function searchPlaces(keyword) {

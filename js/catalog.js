@@ -82,13 +82,33 @@ grid.append(...HEXAGRAMS.map((hex) => {
   link.dataset.number = hex.number;
   return link;
 }));
-list.append(...HEXAGRAMS.map(hexCard));
-// 卡片是載入後才產生的，網址帶 #hex-N 時要自己捲過去
+// 先畫前幾卦讓畫面馬上出來，其餘的在空檔分批補上（手機上換頁比較順）
+let built = 0;
+const buildUpTo = (n) => {
+  const cards = [];
+  for (; built < Math.min(n, HEXAGRAMS.length); built++) cards.push(hexCard(HEXAGRAMS[built]));
+  if (cards.length) list.append(...cards);
+};
+const idle = window.requestIdleCallback || ((fn) => setTimeout(fn, 16));
+let userMoved = false;
+["touchstart", "wheel", "keydown"].forEach((type) => addEventListener(type, () => { userMoved = true; }, { once: true, passive: true }));
+const buildRest = () => idle(() => {
+  buildUpTo(built + 8);
+  if (built < HEXAGRAMS.length) buildRest();
+  else if (location.hash && !userMoved) document.getElementById(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView({ behavior: "instant" }); // 前面的卡片畫好後位置會變，再對準一次
+});
+// 網址帶 #hex-N 時要先畫到那一卦，再捲過去
+const wanted = Number((location.hash.match(/^#hex-(\d+)$/) || [])[1]) || 0;
+buildUpTo(Math.max(6, wanted));
 document.getElementById(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView({ behavior: "instant" });
+buildRest();
+// 點上面的卦名時，那一卦可能還沒畫好
+grid.addEventListener("click", (event) => { const link = event.target.closest(".hex-chip"); if (link) buildUpTo(Number(link.dataset.number)); });
 
 // 搜尋：卦名、全名或卦序符合的才顯示
 document.querySelector("#search").addEventListener("input", (event) => {
   const keyword = event.target.value.trim();
+  buildUpTo(HEXAGRAMS.length);
   HEXAGRAMS.forEach((hex) => {
     const hit = !keyword || hex.fullName.includes(keyword) || String(hex.number) === keyword;
     document.querySelector(`#hex-${hex.number}`).hidden = !hit;

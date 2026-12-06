@@ -14,3 +14,11 @@ function applyUiPrefs(prefs = readUiPrefs()) {
   if (meta) meta.content = root.dataset.mode === "light" ? "#f4f1fa" : "#0d0b1e";
 }
 applyUiPrefs();
+
+// 換頁動畫（style.css 的 @view-transition）：被打斷時瀏覽器會丟出錯誤，接住就好，不影響換頁
+const quietTransition = (event) => {
+  const t = event.viewTransition;
+  if (t) [t.ready, t.finished, t.updateCallbackDone].forEach((p) => p && p.catch(() => {}));
+};
+addEventListener("pagereveal", quietTransition);
+addEventListener("pageswap", quietTransition);

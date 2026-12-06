@@ -18,6 +18,7 @@ function askRoutes(question) {
   if (/太歲|車關|血光|流年|安太歲|本命年/.test(q)) routes.push({ href: "taisui.html", title: "犯太歲・車關", why: "看今年犯不犯太歲、要不要防車關、哪幾個月要小心。" });
   if (/合不合|配不配|適不適合在一起|合盤|速配|八字合/.test(q)) routes.push({ href: "compat.html", title: "合盤", why: "用兩個人的八字、紫微、星盤看合不合、卡在哪裡。" });
   if (/名字|改名|取名|姓名/.test(q)) routes.push({ href: "name.html", title: "姓名學", why: "算名字的筆劃、五格三才，也能比較幾個名字。" });
+  if (/奇門|遁甲|方位|方向|往哪|吉方|哪個時辰|幾點/.test(q)) routes.push({ href: `qimen.html?q=${enc}`, title: "奇門遁甲", why: "看這個時辰做這件事好不好、往哪個方向、接下來哪個時辰更好。" });
   if (/手相|掌紋|手掌/.test(q)) routes.push({ href: "palm.html", title: "手相", why: "對照自己的手掌看四條主線。" });
   if (/個性|命盤|我是怎樣|天生|命格|一生/.test(q)) routes.push({ href: "profile.html", title: "我的命盤總覽", why: "八字、紫微、星盤、生命靈數、犯太歲一頁看完。" });
 
@@ -32,6 +33,7 @@ function askRoutes(question) {
   ];
   const order = love ? ["tarot", "iching", "qian"] : life ? ["qian", "iching", "tarot"] : work ? ["iching", "tarot", "qian"] : ["iching", "qian", "tarot"];
   asks.sort((a, b) => order.indexOf(a.key) - order.indexOf(b.key));
+  if (!routes.some((x) => x.title === "奇門遁甲")) asks.push({ href: `qimen.html?q=${enc}`, title: "奇門遁甲", why: "看此刻的時機與方位，還會列出接下來比較好的時辰。" });
   if (event && !ASK_WHEN.test(q)) asks.push({ href: `almanac.html?event=${event[1]}#pick-card`, title: `${event[2]}要挑日子`, why: "決定要做之後，可以用農民曆挑個好日子。" });
   return [...routes, ...asks];
 }
