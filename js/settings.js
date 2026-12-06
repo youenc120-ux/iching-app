@@ -72,6 +72,13 @@ const loadQrLib = () => qrLoading || (qrLoading = new Promise((resolve, reject) 
   const elder = $("#pref-elder");
   elder.checked = !!prefs.elder;
   elder.addEventListener("change", () => { prefs.elder = elder.checked; save(); });
+  const terms = $("#pref-terms");
+  terms.checked = prefs.terms !== "off";
+  terms.addEventListener("change", () => { prefs.terms = terms.checked ? "on" : "off"; save(); });
+  $("#pref-welcome").addEventListener("click", (e) => {
+    try { localStorage.removeItem("iching-welcome"); } catch { /* 無妨 */ }
+    e.target.textContent = "好了，回首頁就會看到";
+  });
 
   // ── 備份檔 ──
   const status = $("#backup-status");

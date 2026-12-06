@@ -47,10 +47,10 @@
       ]),
     ]),
     el("div", "yiji-row", [
-      el("div", null, [el("h4", "yi", "宜"), chips(today.jianchu.yi, "yi")]),
-      el("div", null, [el("h4", "ji", "忌"), chips(today.jianchu.ji, "ji")]),
+      el("div", null, [el("h4", "yi", "宜"), chips(today.yi, "yi")]),
+      el("div", null, [el("h4", "ji", "忌"), chips(today.ji, "ji")]),
     ]),
-    el("p", "today-facts", `${today.jianchu.name}日・${today.god}${today.yellow ? "（黃道）" : "（黑道）"}　沖${today.clashAnimal}　煞${today.sha}　吉時：${today.hours.filter((h) => h.good).map((h) => h.branch).join("、")}`),
+    el("p", "today-facts", `${today.jianchu.name}日・${today.god}${today.yellow ? "（黃道）" : "（黑道）"}${today.stars.length ? `・${today.stars.map((x) => x.name).join("、")}` : ""}　沖${today.clashAnimal}　煞${today.sha}　財神${today.caiShen}　吉時：${today.hours.filter((h) => h.good).map((h) => h.branch).join("、")}`),
     (() => { const a = el("a", "link", "看完整農民曆 ›"); a.href = "almanac.html"; return a; })(),
   );
 
@@ -88,6 +88,29 @@
     el("p", "hello-date", `${month} 月 ${day} 日　星期${WEEKDAYS[today.weekday]}`),
     el("p", "hello-greet", `${greeting}${me}`),
   );
+  // 第一次來：簡單說明怎麼用（按「知道了」之後不再出現；設定頁可以叫回來）
+  let welcomed = true;
+  try { welcomed = !!localStorage.getItem("iching-welcome"); } catch { /* 讀不到就不顯示 */ }
+  if (!welcomed) {
+    const ok = el("button", "primary", "知道了");
+    ok.type = "button";
+    const link = (href, text) => Object.assign(el("a", null, text), { href });
+    const card = el("section", "card welcome-card", [
+      el("h2", null, "第一次來？三個開始的方式"),
+      el("ol", "welcome-steps", [
+        el("li", null, ["有想問的事：直接在下面的「想問什麼？」打字，會告訴你用哪一種方法、帶你過去。"]),
+        el("li", null, ["想認識自己：到", link("profile.html", "我的命盤"), "填一次生日，八字、紫微、星盤、", link("year.html", "年度運勢"), "都會自動帶入，卜卦和塔羅的解讀也會結合你的命盤。"]),
+        el("li", null, ["看不懂的名詞：結果裡有虛線的字（像用神、化忌、值符），點一下就有白話解釋。"]),
+      ]),
+      el("p", "hint", "所有資料只存在這支手機，不會上傳。"),
+      ok,
+    ]);
+    ok.addEventListener("click", () => {
+      try { localStorage.setItem("iching-welcome", "1"); } catch { /* 存不了就下次再顯示 */ }
+      card.remove();
+    });
+    document.querySelector("#hello").after(card);
+  }
   const box = document.querySelector("#today-people");
   if (!people.length) {
     box.append(el("p", "hint", "到八字、紫微斗數或星盤頁填一次出生資料，這裡就會出現你個人的今日提示。"));

@@ -163,7 +163,8 @@ function qmScorePalace(p) {
 }
 
 // 依問題類型判斷
-function qimenJudge(chart, topic) {
+// meStem：代表問事者的天干（有出生資料時用年命，也就是出生年的天干；沒有就用日干）
+function qimenJudge(chart, topic, meStem) {
   const use = QM_USE[topic] || QM_USE.other;
   const ring = QM_RING.map((p) => chart.palaces[p]);
   const lucky = ring.filter((p) => ["開門", "休門", "生門"].includes(p.door)).sort((a, b) => b.score - a.score);
@@ -175,7 +176,8 @@ function qimenJudge(chart, topic) {
   else palace = ring.find((p) => p.stars.includes(use.name));
 
   // 用神宮與日干宮（自己）的五行生剋
-  const me = chart.palaces[chart.mePalace];
+  const mePalace = (meStem && QM_RING.find((n) => chart.palaces[n].heaven.includes(meStem))) || chart.mePalace;
+  const me = chart.palaces[mePalace];
   let relation = { score: 0, text: "" };
   if (me && topic !== "travel") {
     const r = palace.n === me.n ? -1 : qmRelation(palace.element, me.element);
@@ -190,23 +192,48 @@ function qimenJudge(chart, topic) {
   const raw = palace.score + relation.score;
   const total = topic === "health" ? -palace.score + relation.score : raw;
   const grade = total >= 4 ? "good" : total >= 1 ? "fair" : total >= -1 ? "flat" : "bad";
-  return { use, palace, me, relation, total, grade, best, chart };
+  return { use, palace, me, mePalace, relation, total, grade, best, chart };
 }
 
 const QM_GRADE = { good: ["吉", "good", "時機好，可以放手去做"], fair: ["小吉", "good", "大致順利，注意細節"], flat: ["平", "neutral", "不好不壞，看你怎麼做"], bad: ["不利", "bad", "時機不好，能等就等一等"] };
 
 // 接下來 12 個時辰裡，同一件事比較好的時段
-function qimenBetterHours(date, topic) {
+function qimenBetterHours(date, topic, meStem) {
   const start = new Date(date);
   start.setMinutes(0, 0, 0);
   start.setHours(start.getHours() + (start.getHours() % 2 === 0 ? 1 : 2)); // 下一個時辰從單數點開始
   const list = [];
   for (let i = 0; i < 12; i++) {
     const t = new Date(start.getTime() + i * 7200000);
-    const j = qimenJudge(qimenChart(new Date(t.getTime() + 1800000)), topic);
+    const j = qimenJudge(qimenChart(new Date(t.getTime() + 1800000)), topic, meStem);
     list.push({ t, j });
   }
   return list.filter((x) => x.j.grade === "good" || x.j.grade === "fair").sort((a, b) => b.j.total - a.j.total).slice(0, 3).sort((a, b) => a.t - b.t);
+}
+
+// 奇門擇時：接下來幾天的白天時辰（辰時到戌時）逐一起局，再和農民曆的黃道吉時、當天宜忌一起比
+const QM_ALMANAC_EVENT = { money: ["交易", "開市"], work: ["上任"], love: ["嫁娶", "訂盟"], study: ["入學"], health: ["求醫"], travel: ["出行"], other: [] };
+function qimenWeek(from, topic, meStem, days = 7) {
+  const start = new Date(from);
+  start.setMinutes(0, 0, 0);
+  start.setHours(start.getHours() + (start.getHours() % 2 === 0 ? 1 : 2));
+  const words = QM_ALMANAC_EVENT[topic] || [];
+  const dayCache = {};
+  const list = [];
+  for (let i = 0; i < days * 12; i++) {
+    const t = new Date(start.getTime() + i * 7200000);
+    if (t.getHours() < 7 || t.getHours() > 19) continue; // 只挑白天到傍晚
+    const mid = new Date(t.getTime() + 1800000);
+    const j = qimenJudge(qimenChart(mid), topic, meStem);
+    const key = `${mid.getFullYear()}-${mid.getMonth() + 1}-${mid.getDate()}`;
+    const day = dayCache[key] || (dayCache[key] = almanacDay(mid.getFullYear(), mid.getMonth() + 1, mid.getDate()));
+    const hourInfo = day.hours[Math.floor(((mid.getHours() + 1) % 24) / 2)];
+    const dayBad = words.some((w) => day.ji.includes(w));
+    const dayGood = words.some((w) => day.yi.includes(w));
+    const total = j.total + (hourInfo.good ? 1 : 0) - (hourInfo.broken ? 2 : 0) - (dayBad ? 3 : 0) + (dayGood ? 1 : 0);
+    list.push({ t, j, total, hourInfo, day, dayBad, dayGood });
+  }
+  return list.filter((x) => (x.j.grade === "good" || x.j.grade === "fair") && !x.dayBad).sort((a, b) => b.total - a.total).slice(0, 6).sort((a, b) => a.t - b.t);
 }
 
 (() => {
@@ -239,6 +266,45 @@ function qimenBetterHours(date, topic) {
     render(date, key, question);
   });
 
+  $("#qm-week").addEventListener("click", () => {
+    const question = ($("#question").value || "").trim();
+    renderWeek(topic === "auto" ? qmGuessTopic(question) : topic, question);
+  });
+
+  function renderWeek(key, question) {
+    const topicLabel = QM_TOPICS.find(([k]) => k === key)[1];
+    const picks = qimenWeek(new Date(), key, meStem);
+    const wd = (d) => "日一二三四五六"[d.getDay()];
+    const items = picks.map((x) => {
+      const end = new Date(x.t.getTime() + 7200000);
+      const look = el("button", null, "看這個時辰的盤");
+      look.type = "button";
+      look.addEventListener("click", () => render(new Date(x.t.getTime() + 1800000), key, question));
+      const tags = [
+        el("span", `tone ${QM_GRADE[x.j.grade][1]}`, QM_GRADE[x.j.grade][0]),
+        el("span", "tone neutral", `吉方${x.j.best.dir}（${x.j.best.door}）`),
+        x.hourInfo.good ? el("span", "tone good", "黃道吉時") : null,
+        x.dayGood ? el("span", "tone good", `當天宜${(QM_ALMANAC_EVENT[key] || []).find((w) => x.day.yi.includes(w))}`) : null,
+      ];
+      return el("div", "qm-pick", [
+        el("div", "qm-pick-head", [el("b", null, `${x.t.getMonth() + 1}/${x.t.getDate()}（${wd(x.t)}）${String(x.t.getHours()).padStart(2, "0")}:00–${String(end.getHours()).padStart(2, "0")}:00`), el("small", null, `${hourName(x.t)}・${x.day.gz.day}日`)]),
+        el("div", "ts-badges", tags),
+        el("p", null, `${x.j.use.kind === "best" ? `最好的門是${x.j.palace.door}` : `代表這件事的${x.j.use.name}`}在${x.j.palace.dir}方，遇${x.j.palace.stars.join("、")}、${x.j.palace.god}。`),
+        look,
+      ]);
+    });
+    const card = el("section", "card qm-summary no-fold", [
+      el("p", "meta", "奇門擇時"),
+      question ? el("p", "qm-question", `「${question}」`) : null,
+      el("h2", null, `接下來 7 天，${topicLabel}最好的時辰`),
+      el("p", "hint", `把接下來 7 天白天（早上 7 點到晚上 9 點）每個時辰都起一次奇門局，再和農民曆比：黃道吉時加分、日破時扣分${(QM_ALMANAC_EVENT[key] || []).length ? `，農民曆當天忌${QM_ALMANAC_EVENT[key].join("、")}的日子直接排除` : ""}。${mine ? `以${mine.name}的年命代表你。` : ""}`),
+      ...(items.length ? items : [el("p", null, "接下來 7 天沒有特別好的時辰。不急的話可以過幾天再查一次；急的話挑「平」的時辰，往吉方去、準備充分。")]),
+    ]);
+    out.replaceChildren(card);
+    out.hidden = false;
+    out.scrollIntoView({ block: "start" });
+  }
+
   const hm = (d) => `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, "0")}:00`;
   const hourName = (d) => `${BRANCHES[Math.floor(((d.getHours() + 1) % 24) / 2)]}時`;
 
@@ -246,7 +312,7 @@ function qimenBetterHours(date, topic) {
     const c = j.chart;
     const tags = [];
     if (p.n === j.palace.n) tags.push(el("span", "qm-tag use", "用神"));
-    if (p.n === c.mePalace) tags.push(el("span", "qm-tag me", "你"));
+    if (p.n === j.mePalace) tags.push(el("span", "qm-tag me", "你"));
     if (p.empty) tags.push(el("span", "qm-tag", "空"));
     if (p.horse) tags.push(el("span", "qm-tag", "馬"));
     const tone = p.score >= 3 ? "good" : p.score <= -2 ? "bad" : "";
@@ -258,15 +324,20 @@ function qimenBetterHours(date, topic) {
     ]);
   }
 
+  // 有存出生資料：用年命（出生年的天干，甲則看所在旬的旬首儀）代表問事者，解讀也結合八字喜用
+  const mine = typeof personalContext === "function" ? personalContext() : null;
+  const meStem = mine ? (() => { const y = mine.chart.gz.yearIndex; return y % 10 === 0 ? QM_XUN_YI[Math.floor(y / 10)] : STEMS[y % 10]; })() : null;
+  const meLabel = (chart) => (mine ? `${mine.name}的年命${meStem}` : `日干${chart.dayStemChar}`);
+
   function render(date, key, question) {
     const chart = qimenChart(date);
-    const j = qimenJudge(chart, key);
+    const j = qimenJudge(chart, key, meStem);
     const [gradeLabel, gradeTone, gradeLine] = QM_GRADE[j.grade];
     const topicLabel = QM_TOPICS.find(([k]) => k === key)[1];
     const p = j.palace;
     const usePart = j.use.kind === "best" ? `三吉門裡最好的是${p.door}，在${p.dir}方（${p.name}宮）` : `${j.use.name}在${p.dir}方（${p.name}宮）`;
     const best = j.best;
-    const hours = qimenBetterHours(date, key);
+    const hours = qimenBetterHours(date, key, meStem);
 
     const summary = el("section", "card qm-summary", [
       el("p", "meta", `${date.getMonth() + 1}/${date.getDate()} ${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}・${chart.gz.year}年 ${chart.gz.month}月 ${chart.gz.day}日 ${chart.gz.hour}時`),
@@ -279,13 +350,14 @@ function qimenBetterHours(date, topic) {
         chart.still ? el("span", "tone caution", "伏吟") : null,
         chart.reverse ? el("span", "tone caution", "反吟") : null,
       ]),
+      typeof compassButton === "function" ? compassButton(best.dir, "這個時辰的吉方") : null,
     ]);
 
     const health = key === "health";
     const parts = [
       ["結論", `${topicLabel}：${gradeLabel}。${gradeLine}。${health ? (j.grade === "good" || j.grade === "fair" ? "天芮病星落的宮位受制，病情比較好控制。" : "天芮病星這時候得力，病情要認真處理，別拖。") : ""}`],
       ["用神", `${j.use.why}。${usePart}。\n${p.door}：${QM_DOOR_INFO[p.door][1]}\n${p.stars.map((s) => `${s}：${QM_STAR_INFO[s][1]}`).join("\n")}\n${p.god}：${QM_GOD_INFO[p.god][1]}${p.notes.length ? `\n${p.notes.map((n) => n.text).join("\n")}` : ""}`],
-      j.relation.text ? ["你和這件事", `你是日干${chart.dayStemChar}，在${j.me.dir}方（${j.me.name}宮）。${j.relation.text}`] : null,
+      j.relation.text ? ["你和這件事", `你是${meLabel(chart)}，在${j.me.dir}方（${j.me.name}宮）。${j.relation.text}`] : null,
       ["往哪個方向", `這個時辰最好的方位是${best.dir}方（${best.name}宮）：${best.door}、${best.stars.join("、")}、${best.god}。要出門、談事、面試，可以往這個方向，或坐在面向這個方向的位置。${health ? `\n看醫生可以找天心星所在的${QM_RING.map((n) => chart.palaces[n]).find((x) => x.stars.includes("天心")).dir}方。` : ""}`],
       ["什麼時候", hours.length ? `接下來一天比較好的時辰：${hours.map((h) => `${hm(h.t)} 起的${hourName(h.t)}（${QM_GRADE[h.j.grade][0]}）`).join("、")}。可以把重要的事排在這些時段。` : "接下來一天的時辰都沒有比現在更好，事情不急的話可以改天再看。"],
       chart.still || chart.reverse ? ["整盤", chart.still ? "伏吟：九星都在原位不動，事情停滯、重複，宜守不宜攻。" : "反吟：九星都轉到對面，事情反覆、來回變卦，做決定要留退路。"] : null,
@@ -303,7 +375,7 @@ function qimenBetterHours(date, topic) {
       el("div", "qm-board", order.map((n) => (n === 5
         ? el("div", "qm-cell center", [el("small", "qm-where", "中五"), el("b", "qm-stem earth", chart.earth[5]), el("small", null, "寄坤二")])
         : cell(chart.palaces[n], j)))),
-      el("p", "hint", "上南下北、左東右西（傳統方位圖）。每格由上到下：八神、九星與天盤干、八門與地盤干。金框是用神，「你」是日干所在。"),
+      el("p", "hint", `上南下北、左東右西（傳統方位圖）。每格由上到下：八神、九星與天盤干、八門與地盤干。金框是用神，「你」是${mine ? "你的年命（出生年的天干）" : "日干"}所在。`),
     ]);
 
     const basis = el("section", "card", [
@@ -312,7 +384,12 @@ function qimenBetterHours(date, topic) {
       el("p", null, "奇門遁甲流派很多（轉盤和飛盤、拆補和置閏），不同軟體排出來偶爾會差一局。格局只收常見而說法一致的；分數是本站把傳統吉凶換成加減分，只能當參考。"),
     ]);
 
-    out.replaceChildren(summary, reading, board, basis);
+    const mineCard = mine ? personalCard(mine, [
+      personalElementNote(mine, p.element, `用神落在${p.name}宮，`),
+      key !== "travel" && best.n !== p.n ? personalElementNote(mine, best.element, `吉方${best.dir}是${best.name}宮，`) : null,
+      personalDayNote(mine, date),
+    ].filter(Boolean)) : null;
+    out.replaceChildren(...[summary, reading, mineCard, board, basis].filter(Boolean));
     out.hidden = false;
     out.scrollIntoView({ block: "start" });
   }

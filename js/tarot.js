@@ -234,6 +234,11 @@ function tarotReading(entry) {
 
   // 整體牌面
   const overall = [];
+  // 牌面最多的牌組（「對你來說」換成五行用）
+  const suitCount = { wands: 0, cups: 0, swords: 0, pents: 0 };
+  cards.forEach((p) => { const s = cardOf(p).img.replace(/\d+/, ""); if (s in suitCount) suitCount[s]++; });
+  const ranked = Object.entries(suitCount).sort((x, y) => y[1] - x[1]);
+  const mainSuit = ranked[0][1] > 0 && ranked[0][1] > ranked[1][1] ? ranked[0][0] : null;
   if (cards.length >= 3) {
     const majors = cards.filter(isMajor).length;
     if (majors / cards.length >= 0.5) overall.push(`大阿爾克那有 ${majors} 張，佔了一半以上：這件事牽涉的是人生方向或你控制不了的大局，不是小事。`);
@@ -245,7 +250,7 @@ function tarotReading(entry) {
     const reversed = cards.filter((p) => p.reversed).length;
     if (reversed > cards.length / 2) overall.push(`逆位有 ${reversed} 張，超過一半：能量受阻、事情卡住，或你在逃避某些面向。`);
   }
-  return { level, tone: LEVELS[level], topic, form, perCard, summary, overall };
+  return { level, tone: LEVELS[level], topic, form, perCard, summary, overall, mainSuit };
 }
 
 // ── 追問 ── 讀完牌之後可以接著問；需要新牌的就從剩下的牌裡再抽一張
@@ -515,6 +520,13 @@ async function narrate(entry, slots) {
   verdict.classList.add("verdict");
   verdict.prepend(tone);
   if (reading.overall.length) await say(reading.overall.join("\n"));
+  const mine = typeof personalContext === "function" ? personalContext() : null;
+  if (mine) {
+    const lines = [];
+    if (reading.mainSuit) lines.push(personalElementNote(mine, TAROT_SUIT_ELEMENT[reading.mainSuit], `這次牌面以${SUIT_NAMES[reading.mainSuit]}為主，`).text);
+    lines.push(personalDayNote(mine, new Date(entry.time)));
+    await say(`對${mine.name}來說：\n${lines.join("\n")}`);
+  }
   const poster = posterButton(() => tarotPoster(entry, reading, [...slots.querySelectorAll("img")]), `觀象-塔羅-${new Date(entry.time).toISOString().slice(0, 10)}.png`);
   poster.classList.add("chip");
   addRow(el("div", "chips", [poster]), "bot widget");

@@ -56,6 +56,54 @@ const EVENTS = [
 const FESTIVALS_LUNAR = { "1-1": "春節", "1-9": "天公生", "1-15": "元宵節", "2-2": "土地公生", "3-23": "媽祖生", "5-5": "端午節", "7-7": "七夕", "7-15": "中元節", "8-15": "中秋節", "9-9": "重陽節", "12-16": "尾牙", "12-24": "送神" };
 const FESTIVALS_SOLAR = { "1-1": "元旦", "2-28": "和平紀念日", "4-4": "兒童節", "5-1": "勞動節", "10-10": "國慶日" };
 
+// ── 日家神煞（坊間農民曆最常印的幾種）──
+// 以節氣月的月支查（寅=2 … 丑=1）；值是天干（"s"）或地支（"b"）
+const TIAN_DE = { 2: "s3", 3: "b8", 4: "s8", 5: "s7", 6: "b11", 7: "s0", 8: "s9", 9: "b2", 10: "s2", 11: "s1", 0: "b5", 1: "s6" }; // 正丁二坤宮…
+const TIAN_DE_HE = { 2: "s8", 3: "b5", 4: "s3", 5: "s2", 6: "b2", 7: "s5", 8: "s4", 9: "b11", 10: "s7", 11: "s6", 0: "b8", 1: "s1" };
+const YUE_DE = [8, 6, 2, 0]; // 申子辰月壬、巳酉丑月庚、寅午戌月丙、亥卯未月甲（依月支 % 4）
+const YUE_DE_HE = [3, 1, 7, 5]; // 壬→丁、庚→乙、丙→辛、甲→己
+const TIAN_SHE = { spring: 14, summer: 30, autumn: 44, winter: 0 }; // 戊寅、甲午、戊申、甲子（六十甲子序）
+const SI_FEI = { spring: [56, 57], summer: [48, 59], autumn: [50, 51], winter: [42, 53] }; // 庚申辛酉、壬子癸亥、甲寅乙卯、丙午丁巳
+const WANG_WANG = { 2: 2, 3: 5, 4: 8, 5: 11, 6: 3, 7: 6, 8: 9, 9: 0, 10: 4, 11: 7, 0: 10, 1: 1 }; // 往亡：正月寅、二月巳…
+const YANG_GONG = ["1-13", "2-11", "3-9", "4-7", "5-5", "6-3", "7-1", "7-29", "8-27", "9-25", "10-23", "11-21", "12-19"]; // 楊公忌
+const seasonOfMonth = (mb) => ([2, 3, 4].includes(mb) ? "spring" : [5, 6, 7].includes(mb) ? "summer" : [8, 9, 10].includes(mb) ? "autumn" : "winter");
+const BIG_EVENTS = ["嫁娶", "訂盟", "開市", "交易", "立券", "入宅", "移徙", "動土", "修造", "上任", "出行", "安葬"];
+
+function dayStars(dayStem, dayBranch, monthBranch, lunar, nextTermName) {
+  const hit = (code) => (code[0] === "s" ? dayStem : dayBranch) === Number(code.slice(1));
+  const index = [...Array(60).keys()].find((n) => n % 10 === dayStem && n % 12 === dayBranch);
+  const season = seasonOfMonth(monthBranch);
+  const stars = [];
+  if (hit(TIAN_DE[monthBranch])) stars.push({ name: "天德", tone: "good", text: "天德：上天的德澤，百事吉，能化解小凶。" });
+  if (hit(TIAN_DE_HE[monthBranch])) stars.push({ name: "天德合", tone: "good", text: "天德合：和天德同功，宜修造、嫁娶、上任。" });
+  if (dayStem === YUE_DE[monthBranch % 4]) stars.push({ name: "月德", tone: "good", text: "月德：當月的德神，宜宴會、嫁娶、修造、上任。" });
+  if (dayStem === YUE_DE_HE[monthBranch % 4]) stars.push({ name: "月德合", tone: "good", text: "月德合：和月德同功，百事順利。" });
+  if (index === TIAN_SHE[season]) stars.push({ name: "天赦", tone: "good", text: "天赦：一季只有一天的大吉日，宜祭祀祈福、求醫、解冤、赦過。" });
+  if (SI_FEI[season].includes(index)) stars.push({ name: "四廢", tone: "bad", text: "四廢：當季五行最衰的日子，諸事不宜，尤其忌開市、嫁娶、動土。", block: BIG_EVENTS });
+  if (["春分", "夏至", "秋分", "冬至"].includes(nextTermName)) stars.push({ name: "四離", tone: "bad", text: "四離：二分二至的前一天，忌嫁娶、出行、開市等大事。", block: BIG_EVENTS });
+  if (["立春", "立夏", "立秋", "立冬"].includes(nextTermName)) stars.push({ name: "四絕", tone: "bad", text: "四絕：四立的前一天，忌嫁娶、出行、開市等大事。", block: BIG_EVENTS });
+  if (dayBranch === WANG_WANG[monthBranch]) stars.push({ name: "往亡", tone: "bad", text: "往亡：忌出行、搬家、嫁娶、上任、求醫。", block: ["出行", "移徙", "入宅", "嫁娶", "上任", "求醫"] });
+  if (!lunar.leap && YANG_GONG.includes(`${lunar.month}-${lunar.day}`)) stars.push({ name: "楊公忌", tone: "bad", text: "楊公忌：民間十三個大凶日之一，諸事不宜。", block: BIG_EVENTS });
+  return stars;
+}
+
+// 喜神、財神方位（依日干）：喜神甲己東北、乙庚西北、丙辛西南、丁壬正南、戊癸東南；財神甲乙東北、丙丁西南、戊己正北、庚辛正東、壬癸正南
+const XI_SHEN = ["東北", "西北", "西南", "南", "東南"];
+const CAI_SHEN = ["東北", "西南", "北", "東", "南"];
+
+// 綜合建除與神煞得出當天的宜忌
+function dayYiJi(jianchu, stars) {
+  let yi = [...jianchu.yi];
+  const ji = [...jianchu.ji];
+  const blocked = new Set(stars.flatMap((s) => s.block || []));
+  if (stars.some((s) => s.name === "天赦")) yi.push("祭祀", "祈福", "求醫");
+  if (stars.some((s) => ["天德", "月德", "天德合", "月德合"].includes(s.name)) && !blocked.size) yi.push("祭祀", "祈福");
+  yi = [...new Set(yi)].filter((w) => !blocked.has(w));
+  blocked.forEach((w) => { if (!ji.includes(w) && (jianchu.yi.includes(w) || ["嫁娶", "開市", "出行", "入宅", "動土"].includes(w))) ji.push(w); });
+  if (!yi.length) yi = ["諸事不宜"];
+  return { yi, ji };
+}
+
 // ── 推算某一天 ── y m d 為台灣當地日期；用當天中午的時刻判斷月份（節氣）
 function almanacDay(y, m, d) {
   const noon = Date.UTC(y, m - 1, d, 4); // 台灣中午 12 點
@@ -78,7 +126,12 @@ function almanacDay(y, m, d) {
   const crossed = Math.floor(lonB / 15) !== Math.floor(lonA / 15) || (lonA > 345 && lonB < 15);
   const term = crossed ? TERMS[Math.floor(((lonB + (lonB < lonA ? 360 : 0)) / 15)) % 24] : null;
 
+  const lonC = solarLongitudeAt(startOfDay + 2 * 86400000);
+  const crossedNext = Math.floor(lonC / 15) !== Math.floor(lonB / 15) || (lonB > 345 && lonC < 15);
+  const nextTermName = crossedNext ? TERMS[Math.floor(((lonC + (lonC < lonB ? 360 : 0)) / 15)) % 24] : null;
   const lunar = lunarOf(y, m, d);
+  const stars = dayStars(dayStem, dayBranch, monthBranch, lunar, nextTermName);
+  const { yi, ji } = dayYiJi(jianchu, stars);
   const lunarNext = lunarOf(...(() => { const t = new Date(Date.UTC(y, m - 1, d + 1)); return [t.getUTCFullYear(), t.getUTCMonth() + 1, t.getUTCDate()]; })());
   const festivals = [FESTIVALS_SOLAR[`${m}-${d}`], !lunar.leap && FESTIVALS_LUNAR[`${lunar.month}-${lunar.day}`],
     lunarNext.month === 1 && lunarNext.day === 1 && !lunarNext.leap ? "除夕" : null,
@@ -86,7 +139,8 @@ function almanacDay(y, m, d) {
 
   return {
     y, m, d, weekday: new Date(Date.UTC(y, m - 1, d)).getUTCDay(), gz, dayStem, dayBranch, monthBranch, yearBranch,
-    lunar, jianchu, god, yellow: YELLOW_PATH.has(god), clash, clashAnimal: ZODIAC_ANIMALS[clash],
+    xiShen: XI_SHEN[dayStem % 5], caiShen: CAI_SHEN[Math.floor(dayStem / 2)],
+    lunar, jianchu, stars, yi, ji, god, yellow: YELLOW_PATH.has(god), clash, clashAnimal: ZODIAC_ANIMALS[clash],
     clashPillar: STEMS[(dayStem + 6) % 10] + BRANCHES[clash], sha: SHA[dayBranch],
     pengzu: [PENGZU_STEM[dayStem], PENGZU_BRANCH[dayBranch]], hours, term, festivals,
     yearAnimal: ZODIAC_ANIMALS[yearBranch],
@@ -128,9 +182,13 @@ function personalNote(day, p) {
 function scoreDay(day, eventWords, person) {
   const reasons = [];
   let score = 0;
-  if (eventWords.some((w) => day.jianchu.ji.includes(w))) return null; // 建除忌，直接排除
+  if (eventWords.some((w) => day.ji.includes(w))) return null; // 當天忌這件事（建除或神煞），直接排除
   if (person && day.clash === person.yearBranch) return null; // 沖到本人，直接排除
   if (eventWords.some((w) => day.jianchu.yi.includes(w))) { score += 4; reasons.push(`${day.jianchu.name}日宜此事`); }
+  for (const star of day.stars) {
+    if (star.tone === "good") { score += star.name === "天赦" ? 3 : 2; reasons.push(star.name); }
+    else if (eventWords.some((w) => (star.block || []).includes(w))) return null;
+  }
   if (day.yellow) { score += 2; reasons.push(`黃道吉日（${day.god}）`); } else { score -= 1; }
   if (["成", "開", "定", "滿"].includes(day.jianchu.name)) { score += 1; }
   const pengzu = [...(PENGZU_EVENT.stem[day.dayStem] || []), ...(PENGZU_EVENT.branch[day.dayBranch] || [])];

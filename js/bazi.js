@@ -110,6 +110,130 @@ function baziStars(pillars, dayStem) {
   return stars;
 }
 
+// ── 日主強弱與喜用神 ──
+// 五行力量：天干看有沒有通根，地支藏干依本氣、中氣、餘氣遞減，月令加倍、日支加重；
+// 再依出生月令乘上旺相休囚死，算進地支的沖、三合、三會與天干五合。
+const SEASON_FACTOR = { 旺: 1.3, 相: 1.15, 休: 0.9, 囚: 0.8, 死: 0.7 };
+const STEM_COMBOS = [[0, 5], [1, 6], [2, 7], [3, 8], [4, 9]]; // 甲己、乙庚、丙辛、丁壬、戊癸
+const BRANCH_TRINES = [[[8, 0, 4], "水"], [[11, 3, 7], "木"], [[2, 6, 10], "火"], [[5, 9, 1], "金"]]; // 三合局
+const BRANCH_SEASONS = [[[2, 3, 4], "木"], [[5, 6, 7], "火"], [[8, 9, 10], "金"], [[11, 0, 1], "水"]]; // 三會局
+const elementRole = (me, element) => ["比劫", "食傷", "財", "官殺", "印"][(ELEMENT_ORDER.indexOf(element) - ELEMENT_ORDER.indexOf(me) + 5) % 5];
+
+function seasonOf(monthElement, element) {
+  const r = (ELEMENT_ORDER.indexOf(element) - ELEMENT_ORDER.indexOf(monthElement) + 5) % 5;
+  return ["旺", "相", "死", "囚", "休"][r]; // 同我旺、我生相、我剋…
+}
+
+function baziBalance(pillars, dayStem) {
+  const me = STEM_ELEMENTS[dayStem];
+  const monthElement = BRANCH_ELEMENTS[pillars[1].branch];
+  const branches = pillars.map((p) => p.branch);
+  const notes = [];
+  // 地支的沖：兩支互相削弱
+  const clashFactor = branches.map((b, i) => (branches.some((o, j) => j !== i && (o - b + 12) % 12 === 6) ? 0.75 : 1));
+  const clashed = branches.filter((b, i) => clashFactor[i] < 1);
+  if (clashed.length) notes.push(`地支${[...new Set(clashed.map((b) => BRANCHES[b]))].join("")}相沖，力量互相削弱。`);
+
+  const power = { 木: 0, 火: 0, 土: 0, 金: 0, 水: 0 };
+  const rootOf = (element) => {
+    let best = 0;
+    pillars.forEach((p, i) => p.hidden.forEach((h, k) => {
+      if (STEM_ELEMENTS[h.stem] === element) best = Math.max(best, (k === 0 ? 1 : 0.6) * clashFactor[i]);
+    }));
+    return best;
+  };
+  // 天干五合：相鄰的兩干相合，各自被牽絆
+  const stemFactor = pillars.map(() => 1);
+  for (let i = 0; i < 3; i++) {
+    const a = pillars[i].stem, b = pillars[i + 1].stem;
+    if (STEM_COMBOS.some(([x, y]) => (x === a && y === b) || (x === b && y === a))) {
+      stemFactor[i] *= 0.8; stemFactor[i + 1] *= 0.8;
+      notes.push(`天干${STEMS[a]}${STEMS[b]}相合，兩干都被牽絆。`);
+    }
+  }
+  // 成局的地支（三合、三會）化成局的五行，原本藏的其他五行減半
+  const frames = [...BRANCH_TRINES, ...BRANCH_SEASONS].filter(([set]) => set.every((b) => branches.includes(b)));
+  const frameOf = (branch) => (frames.find(([set]) => set.includes(branch)) || [])[1];
+  pillars.forEach((p, i) => {
+    const element = STEM_ELEMENTS[p.stem];
+    const root = rootOf(element);
+    const rootFactor = root >= 1 ? 1.2 : root > 0 ? 1 : 0.6; // 通根本氣、通根餘氣、虛浮無根
+    if (i !== 2) power[element] += 1 * rootFactor * stemFactor[i];
+    const branchFactor = (i === 1 ? 2 : i === 2 ? 1.2 : 1) * clashFactor[i]; // 月令加倍、日支（坐下）加重
+    const weights = p.hidden.length === 2 ? [1, 0.4] : HIDDEN_WEIGHTS;
+    p.hidden.forEach((h, k) => {
+      const stemShows = pillars.some((q, j) => j !== 2 && q.stem === h.stem) ? 1.2 : 1; // 透干
+      const frame = frameOf(p.branch);
+      const framed = frame && STEM_ELEMENTS[h.stem] !== frame ? 0.5 : 1;
+      power[STEM_ELEMENTS[h.stem]] += weights[k] * branchFactor * stemShows * framed;
+    });
+  });
+  // 三合局、三會局成局：該五行大增
+  for (const [set, element] of frames) {
+    {
+      power[element] += 2;
+      notes.push(`地支${set.map((b) => BRANCHES[b]).join("")}成${BRANCH_TRINES.some(([s]) => s === set) ? "三合" : "三會"}${element}局，${element}的力量大增。`);
+    }
+  }
+  for (const element of ELEMENT_ORDER) power[element] *= SEASON_FACTOR[seasonOf(monthElement, element)];
+
+  const total = Object.values(power).reduce((a, b) => a + b, 0);
+  const mother = ELEMENT_ORDER[(ELEMENT_ORDER.indexOf(me) + 4) % 5];
+  const support = (power[me] + power[mother]) / total;
+  const season = seasonOf(monthElement, me);
+  const inSeason = season === "旺" || season === "相";
+  const dayRoot = rootOf(me);
+
+  const child = GENERATES[me], wealth = GENERATES[child], officer = GENERATES[wealth];
+  let strength, use, like, special = null, reason;
+  if (support < 0.07 && dayRoot === 0) {
+    // 從弱：日主無根又極弱，順著最旺的五行走
+    const top = [child, wealth, officer].sort((a, b) => power[b] - power[a])[0];
+    strength = "極弱";
+    special = `從${{ [child]: "兒", [wealth]: "財", [officer]: "殺" }[top]}格`;
+    use = top;
+    like = top === officer ? wealth : top === wealth ? child : wealth;
+    reason = `日主${me}在地支沒有根，生扶的力量只有 ${Math.round(support * 100)}%，無力對抗，只能順從最旺的${top}（${elementRole(me, top)}），這是特殊的「${special}」。`;
+  } else if (support > 0.86) {
+    strength = "極強";
+    special = "從強格";
+    use = power[mother] > power[me] ? mother : me;
+    like = use === mother ? me : mother;
+    reason = `生扶日主的力量高達 ${Math.round(support * 100)}%，旺到無法剋制，只能順著它的勢，這是特殊的「從強格」。`;
+  } else if (support >= 0.5) {
+    strength = "偏強";
+    if (power[mother] > power[me]) {
+      use = wealth; like = child;
+      reason = `日主偏強，力量主要來自印（${mother}）。用財（${wealth}）來制印，最能讓命局平衡；食傷（${child}）生財，是喜神。`;
+    } else {
+      use = power[officer] >= 1 ? officer : child;
+      like = use === officer ? wealth : wealth;
+      reason = use === officer
+        ? `日主偏強，力量主要來自比劫（${me}）。用官殺（${officer}）來約束，財（${wealth}）生官殺，是喜神。`
+        : `日主偏強，力量主要來自比劫（${me}），命中官殺不足。用食傷（${child}）把多餘的力量發揮出去，財（${wealth}）是喜神。`;
+    }
+  } else if (support <= 0.35) {
+    strength = "偏弱";
+    const heavy = [child, wealth, officer].sort((a, b) => power[b] - power[a])[0];
+    if (heavy === wealth) { use = me; like = mother; reason = `日主偏弱，壓力主要來自財（${wealth}）：要扛的事多、錢財來去大。用比劫（${me}）幫身分擔，印（${mother}）是喜神。`; }
+    else { use = mother; like = me; reason = `日主偏弱，壓力主要來自${elementRole(me, heavy)}（${heavy}）。用印（${mother}）${heavy === officer ? "化解官殺的壓力" : "制住食傷的消耗"}、生扶日主，比劫（${me}）是喜神。`; }
+  } else {
+    strength = "中和";
+    if (support >= 0.43) { use = child; like = wealth; reason = `日主中和略強，用食傷（${child}）讓才華流動，財（${wealth}）是喜神。`; }
+    else { use = mother; like = me; reason = `日主中和略弱，用印（${mother}）補一點元氣，比劫（${me}）是喜神。`; }
+  }
+
+  // 調候：冬天出生要火暖局、夏天出生要水潤局，缺了就先補
+  let warmth = null;
+  const shareOf = (element) => power[element] / total;
+  if ([11, 0, 1].includes(pillars[1].branch) && shareOf("火") < 0.12) warmth = { element: "火", text: "冬天出生、命局寒冷，火又很少，傳統上先要火來暖局（調候），火也算你的喜用。" };
+  if ([5, 6, 7].includes(pillars[1].branch) && shareOf("水") < 0.12) warmth = { element: "水", text: "夏天出生、命局燥熱，水又很少，傳統上先要水來潤局（調候），水也算你的喜用。" };
+
+  const favorable = [...new Set([use, like, ...(warmth && !special ? [warmth.element] : [])])];
+  const avoid = ELEMENT_ORDER.split("").filter((e) => !favorable.includes(e)).sort((a, b) => power[b] - power[a]).slice(0, 2);
+  return { power, total, support, season, inSeason, strength, use, like, favorable, avoid, special, reason, warmth, notes, dayRoot };
+}
+
 function baziChart(birth) {
   const instant = birthInstant(birth);
   const clock = birth.clock || birth;
@@ -129,35 +253,30 @@ function baziChart(birth) {
     }),
   }));
 
-  // 五行分布：天干各算 1，藏干依本氣、中氣、餘氣遞減；月支是月令，加重 1.5 倍
-  const weights = { 木: 0, 火: 0, 土: 0, 金: 0, 水: 0 };
+  // 十神分布（看性格用）：天干各算 1，藏干依本氣、中氣、餘氣遞減，月令加重
   const gods = {};
   pillars.forEach((pillar, i) => {
-    weights[STEM_ELEMENTS[pillar.stem]] += 1;
     if (i !== 2) gods[pillar.stemGod] = (gods[pillar.stemGod] || 0) + 1;
     pillar.hidden.forEach((hidden, k) => {
       const weight = HIDDEN_WEIGHTS[k] * (i === 1 ? 1.5 : 1);
-      weights[STEM_ELEMENTS[hidden.stem]] += weight;
       gods[hidden.god] = (gods[hidden.god] || 0) + weight;
     });
   });
-  const total = Object.values(weights).reduce((a, b) => a + b, 0);
-
-  // 日主強弱：同我（比劫）與生我（印）的比重
+  // 五行力量、日主強弱、喜用忌神
+  const balance = baziBalance(pillars, dayStem);
   const me = STEM_ELEMENTS[dayStem];
-  const mother = ELEMENT_ORDER[(ELEMENT_ORDER.indexOf(me) + 4) % 5];
-  const support = (weights[me] + weights[mother]) / total;
-  const monthMain = STEM_ELEMENTS[pillars[1].hidden[0].stem];
-  const inSeason = monthMain === me || monthMain === mother;
-  const strength = support >= 0.55 || (support >= 0.48 && inSeason) ? "偏強" : support <= 0.38 || (support <= 0.45 && !inSeason) ? "偏弱" : "中和";
-  const child = GENERATES[me];
-  const wealth = GENERATES[child];
-  const officer = GENERATES[wealth];
-  const favorable = strength === "偏強" ? [child, wealth, officer] : strength === "偏弱" ? [mother, me] : [];
+  const weights = { ...balance.power };
+  weights[me] += 1; // 五行分布圖把日主自己也算進去
+  const total = Object.values(weights).reduce((x, y) => x + y, 0);
+  const { support, inSeason, strength, favorable } = balance;
 
   // 格局：取月令本氣對日主的十神；本氣是比劫時稱建祿格或羊刃格
-  const monthGod = pillars[1].hidden[0].god;
-  const pattern = monthGod === "比肩" ? "建祿格" : monthGod === "劫財" ? (dayStem % 2 === 0 ? "羊刃格" : "月劫格") : `${monthGod}格`;
+  // 格局：月令藏干有透出天干的取透出者（本氣優先），都沒透就取本氣；本氣是比劫時稱建祿格或羊刃格。從格另外標示
+  const monthHidden = pillars[1].hidden;
+  const shown = monthHidden.find((h) => pillars.some((p, i) => i !== 2 && p.stem === h.stem));
+  const patternStem = shown || monthHidden[0];
+  const monthGod = patternStem.god;
+  const pattern = balance.special || (monthGod === "比肩" ? "建祿格" : monthGod === "劫財" ? (dayStem % 2 === 0 ? "羊刃格" : "月劫格") : `${monthGod}格`);
 
   // 大運：陽年男、陰年女順排，反之逆排；出生到最近一個節的天數，三天折一年
   const forward = (gz.yearIndex % 2 === 0) === (birth.gender === "male");
@@ -171,7 +290,7 @@ function baziChart(birth) {
   });
 
   return {
-    gz, pillars, dayStem, me, weights, total, gods, support, inSeason, strength, favorable, pattern,
+    gz, pillars, dayStem, me, weights, total, gods, support, inSeason, strength, favorable, pattern, patternStem, patternShown: !!shown, balance,
     stars: baziStars(pillars, dayStem), forward, startAge, luck,
   };
 }
@@ -216,7 +335,7 @@ function baziPoster(birth, chart) {
   ctx.fillStyle = colors.ink;
   ctx.font = `34px ${POSTER_SANS}`;
   let y = posterWrap(ctx, `日主${STEMS[chart.dayStem]}${chart.me}，${chart.strength}`
-    + (chart.favorable.length ? `，喜用${chart.favorable.join("、")}。` : "，五行大致平衡。"), 110, 840, 860, 54, 2);
+    + `，喜用${chart.favorable.join("、")}${chart.balance.special ? `（${chart.balance.special}）` : ""}。`, 110, 840, 860, 54, 2);
   ctx.font = `30px ${POSTER_SANS}`;
   ctx.fillStyle = colors.muted;
   posterWrap(ctx, DAY_MASTERS[chart.dayStem], 110, y + 20, 860, 50, 6);
@@ -267,19 +386,27 @@ function renderBazi(birth) {
 
   part("日主", `你的日主是${STEMS[chart.dayStem]}${chart.me}。${DAY_MASTERS[chart.dayStem]}`);
 
-  const supportText = `同類與生扶日主的五行佔 ${Math.round(chart.support * 100)}%，${chart.inSeason ? "出生的月份對日主有利（得令）" : "出生的月份對日主不利（失令）"}。`;
+  const bal = chart.balance;
+  const supportText = `生扶日主（同類的比劫和生我的印）的力量佔 ${Math.round(bal.support * 100)}%；日主${chart.me}生在${BRANCHES[chart.pillars[1].branch]}月，處於「${bal.season}」${bal.inSeason ? "（得令）" : "（失令）"}，${bal.dayRoot >= 1 ? "在地支有本氣的根，站得穩" : bal.dayRoot > 0 ? "在地支有餘氣的根" : "在地支沒有根，虛浮"}。`;
   const strengthText = {
     偏強: "日主偏強：你本身的能量夠，問題不在於撐不撐得住，而在於有沒有地方發揮。太強而無處洩，會變成固執、自以為是。",
     偏弱: "日主偏弱：你要扛的東西（財、事業、壓力）比你本身的能量大，容易覺得累、撐不住，需要靠學習、貴人、同伴來補。",
     中和: "日主中和：五行大致平衡，沒有明顯的偏枯。這是比較平穩的格局，好壞主要看大運走到哪裡。",
+    極弱: "日主極弱：與其硬撐，不如順勢而為。跟著環境、團隊、強勢的一方走，反而容易成功。",
+    極強: "日主極強：能量集中又旺，適合專精一件事、當領頭的人；順著自己的強項走，不要勉強改變。",
   }[chart.strength];
-  const favorText = chart.favorable.length
-    ? `\n喜用的五行是${chart.favorable.join("、")}：行到這些五行的大運流年比較順，可以多親近屬於它們的顏色、方位、行業；反過來的五行當旺時要保守。`
-    : "";
-  part("強弱與喜用", `${supportText}\n${strengthText}${favorText}`);
+  const favorText = `
+用神：${bal.use}　喜神：${bal.like}${bal.warmth && !bal.special ? `　調候：${bal.warmth.element}` : ""}　忌神：${bal.avoid.join("、")}
+${bal.reason}${bal.warmth && !bal.special ? `
+${bal.warmth.text}` : ""}
+行到喜用五行（${chart.favorable.join("、")}）的大運流年比較順，可以多親近屬於它們的顏色、方位、行業；忌神（${bal.avoid.join("、")}）當旺的年份要保守。`;
+  part("強弱與喜用", `${supportText}${bal.notes.length ? `
+${bal.notes.join("")}` : ""}
+${strengthText}${favorText}`);
 
-  const monthGod = chart.pillars[1].hidden[0].god;
-  part("格局", `月令本氣是${STEMS[chart.pillars[1].hidden[0].stem]}，對日主為${monthGod}，取為「${chart.pattern}」。`
+  const monthGod = chart.patternStem.god;
+  part("格局", (chart.balance.special ? `命局符合特殊格局「${chart.pattern}」，不以月令論格。月令` : "月令")
+    + `${chart.patternShown ? `藏干${STEMS[chart.patternStem.stem]}透出天干` : `本氣是${STEMS[chart.patternStem.stem]}，沒有透干`}，對日主為${monthGod}${chart.balance.special ? "" : `，取為「${chart.pattern}」`}。`
     + `月令是八字裡力量最大的位置，它代表你的人生主軸：${(TEN_GOD_TEXTS[monthGod] || "").split("：")[1] || ""}`);
 
   const ranked = Object.entries(chart.gods).sort((a, b) => b[1] - a[1]);

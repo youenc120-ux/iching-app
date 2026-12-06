@@ -52,9 +52,11 @@ function renderDay() {
       el("dt", null, "建除"), el("dd", null, `${a.jianchu.name}日：${a.jianchu.note}`),
       el("dt", null, "值神"), el("dd", a.yellow ? "good-text" : "", `${a.god}（${a.yellow ? "黃道吉日" : "黑道日"}）`),
       el("dt", null, "沖煞"), el("dd", null, `沖${a.clashAnimal}（${a.clashPillar}）　煞${a.sha}`),
+      el("dt", null, "神煞"), el("dd", null, a.stars.length ? a.stars.map((st) => el("span", `day-star ${st.tone}`, st.text)) : "今天沒有天德、月德、天赦，也沒有四廢、四離、四絕、往亡、楊公忌。"),
       el("dt", null, "彭祖百忌"), el("dd", null, a.pengzu.join("；")),
+      el("dt", null, "喜神・財神"), el("dd", null, [el("span", null, `喜神${a.xiShen}方、財神${a.caiShen}方（拜拜、出門求財時面向或往這個方向）`), typeof compassButton === "function" ? el("div", "compass-row", a.xiShen === a.caiShen ? [compassButton(a.xiShen, "今天的喜神、財神", `羅盤指喜神、財神（${a.xiShen}）`)] : [compassButton(a.xiShen, "今天的喜神", `羅盤指喜神（${a.xiShen}）`), compassButton(a.caiShen, "今天的財神", `羅盤指財神（${a.caiShen}）`)]) : null]),
     ]),
-    el("div", "yiji-row", [el("div", null, [el("h4", "yi", "宜"), chipList(a.jianchu.yi, "yi")]), el("div", null, [el("h4", "ji", "忌"), chipList(a.jianchu.ji, "ji")])]),
+    el("div", "yiji-row", [el("div", null, [el("h4", "yi", "宜"), chipList(a.yi, "yi")]), el("div", null, [el("h4", "ji", "忌"), chipList(a.ji, "ji")])]),
     el("h4", "hours-title", "時辰吉凶"),
     hours,
   ]);

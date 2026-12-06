@@ -496,7 +496,20 @@ function showReading(reading, isNew = true) {
   const shareButton = posterButton(() => ichingPoster(entry, result, composed), `觀象-${result.primary.name}卦.png`);
   // 先給答案，再看卦的畫面與解卦依據
   summary.append(readingSection(composed), sceneSection(entry, result, guide), tips, el("div", "actions summary-actions", [shareButton]));
-  container.append(summary, najiaSection(entry, result), reviewSection(entry));
+  // 對你來說：卦的五行和問事那天，對目前選的人的八字是助力還是阻力
+  const mine = typeof personalContext === "function" ? personalContext() : null;
+  let mineCard = null;
+  if (mine) {
+    const nj = najiaChart(result, new Date(entry.time));
+    const lines = [personalElementNote(mine, nj.palaceElement, `本卦${result.primary.fullName}是${nj.palace}宮的卦，`)];
+    if (result.changed) {
+      const changedPalace = PALACES[result.changed.bits.join("")].palace;
+      lines.push(personalElementNote(mine, TRIGRAMS[changedPalace].element, `變卦（事情的結果）${result.changed.fullName}是${changedPalace}宮的卦，`));
+    }
+    lines.push(personalDayNote(mine, new Date(entry.time)));
+    mineCard = personalCard(mine, lines);
+  }
+  container.append(summary, ...(mineCard ? [mineCard] : []), najiaSection(entry, result), reviewSection(entry));
 
   // 辭文
   container.append(hexTexts(result, "primary", guide, "本卦"));

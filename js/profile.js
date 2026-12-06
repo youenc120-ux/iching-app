@@ -27,7 +27,7 @@ function profileOf(person) {
   const planetText = (name) => PLANET_SIGN_TEXTS[name]?.[body(name).sign] || SIGN_TRAITS[body(name).sign];
   const numText = NUM_TEXTS[num.life];
   const lifeStars = starsOf(palace("命宮")).map((s) => s.name).join("、") || "空宮";
-  const monthGod = bazi.pillars[1].hidden[0].god;
+  const monthGod = bazi.patternStem.god;
 
   const summary = [
     `${STEMS[bazi.dayStem]}${bazi.me}日主（${bazi.strength}）`,
@@ -130,7 +130,7 @@ function profilePoster(p) {
     ]));
     const links = el("section", "card", [
       el("h2", null, "看完整的盤"),
-      el("div", "profile-links", [["bazi.html", "八字"], ["ziwei.html", "紫微斗數"], ["astro.html", "星盤"], ["numerology.html", "生命靈數"], ["taisui.html", "犯太歲・每月運勢"], ["compat.html", "和別人合盤"]].map(([href, text]) => Object.assign(el("a", "ask-route", [el("b", null, text)]), { href }))),
+      el("div", "profile-links", [["year.html", "年度運勢"], ["bazi.html", "八字"], ["ziwei.html", "紫微斗數"], ["astro.html", "星盤"], ["numerology.html", "生命靈數"], ["taisui.html", "犯太歲・每月運勢"], ["compat.html", "和別人合盤"]].map(([href, text]) => Object.assign(el("a", "ask-route", [el("b", null, text)]), { href }))),
       el("p", "hint", "這頁是各種方法的重點整理，每種方法的依據寫在「依據與來源」。不同方法看的角度不同，說法偶爾會不一樣，那正好是你個性裡不同的面向。"),
     ]);
     out.replaceChildren(head, ...cards, links);

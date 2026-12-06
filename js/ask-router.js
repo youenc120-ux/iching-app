@@ -20,6 +20,7 @@ function askRoutes(question) {
   if (/名字|改名|取名|姓名/.test(q)) routes.push({ href: "name.html", title: "姓名學", why: "算名字的筆劃、五格三才，也能比較幾個名字。" });
   if (/奇門|遁甲|方位|方向|往哪|吉方|哪個時辰|幾點/.test(q)) routes.push({ href: `qimen.html?q=${enc}`, title: "奇門遁甲", why: "看這個時辰做這件事好不好、往哪個方向、接下來哪個時辰更好。" });
   if (/手相|掌紋|手掌/.test(q)) routes.push({ href: "palm.html", title: "手相", why: "對照自己的手掌看四條主線。" });
+  if (/今年|明年|20[0-9][0-9]年|流年|整年|年度|年運/.test(q)) routes.push({ href: "year.html", title: "年度運勢", why: "八字流年、紫微四化、太歲、靈數、木星土星，一年的重點一次看。" });
   if (/個性|命盤|我是怎樣|天生|命格|一生/.test(q)) routes.push({ href: "profile.html", title: "我的命盤總覽", why: "八字、紫微、星盤、生命靈數、犯太歲一頁看完。" });
 
   // 一般的問題：卜卦、求籤、塔羅都能問，依主題排順序

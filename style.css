@@ -1420,6 +1420,7 @@ h1.sr-only + main { padding-top: 16px; }
 
 /* ── 我的命盤總覽 ── */
 :root[data-theme="profile"], .t-profile { --hue: #f1d08a; }
+:root[data-theme="year"], .t-year { --hue: #f4a96a; }
 .profile-tags { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 10px; }
 .profile-line { font-size: 1.08rem; line-height: 1.85; }
 .profile-links { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 10px; }
@@ -1472,3 +1473,50 @@ input[type="datetime-local"] { color-scheme: dark; }
 /* 長清單：畫面外的卡片先不排版，捲到才畫 */
 .hex-card { content-visibility: auto; contain-intrinsic-size: auto 2050px; }
 @media (min-width: 720px) { .hex-card { contain-intrinsic-size: auto 1400px; } }
+.day-star { display: block; }
+.day-star.good { color: var(--accent); }
+.day-star.bad { color: var(--rose); }
+
+/* ── 手機羅盤 ── */
+.compass-open { margin-top: 8px; }
+.compass-dialog { width: min(92vw, 380px); padding: 18px 18px 14px; border: 1px solid var(--line); border-radius: 22px; background: var(--bg); color: var(--ink); text-align: center; }
+.compass-dialog::backdrop { background: rgb(0 0 0 / 0.6); backdrop-filter: blur(4px); }
+.compass-dialog h2 { margin: 0 0 6px; font-size: 1.2rem; }
+.compass-face { width: min(72vw, 260px); height: auto; margin: 6px auto; display: block; }
+.compass-ring { fill: rgb(var(--fg-rgb) / 0.04); stroke: var(--line); stroke-width: 2; }
+.compass-face .tick { stroke: var(--muted); stroke-width: 1; }
+.compass-face .tick.long { stroke-width: 2.5; }
+.compass-letter { fill: var(--muted); font-size: 18px; font-family: var(--serif); text-anchor: middle; }
+.compass-letter.north { fill: var(--rose); font-weight: 700; }
+.compass-target { fill: var(--rose); }
+.compass-arrow path { fill: var(--gold); }
+.compass-hub { fill: var(--ink); }
+.compass-dial, .compass-arrow { transition: transform 0.15s linear; }
+.compass-status { font-weight: 700; min-height: 1.6em; }
+.compass-dialog.on-target .compass-status { color: var(--accent); }
+.compass-dialog.on-target .compass-ring { stroke: var(--accent); stroke-width: 4; }
+.qm-pick { display: grid; gap: 6px; padding: 12px 14px; margin-top: 10px; border-radius: 16px; background: var(--surface-2); border: 1px solid var(--line); }
+.qm-pick-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+.qm-pick-head b { font-family: var(--serif); font-size: 1.08rem; }
+.qm-pick-head small { color: var(--muted); }
+.qm-pick p { margin: 0; }
+.qm-pick button { justify-self: start; }
+.compass-row { display: flex; flex-wrap: wrap; gap: 6px; } .compass-row .compass-open { margin-top: 6px; padding: 6px 12px; font-size: 0.85rem; }
+
+/* 名詞小幫手（glossary.js）：虛線名詞，點一下從下方跳出白話解釋 */
+.term { font: inherit; color: inherit; background: none; border: 0; padding: 0; margin: 0; cursor: help; text-decoration: underline dotted color-mix(in srgb, var(--accent) 70%, transparent); text-decoration-thickness: 1.5px; text-underline-offset: 0.22em; border-radius: 3px; }
+.term:hover, .term[aria-expanded="true"] { color: var(--accent); }
+.term:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.term-sheet { position: fixed; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); z-index: 60; max-width: 560px; margin: 0 auto; padding: 16px 18px 14px; border-radius: 18px; background: var(--solid); color: var(--ink); border: 1px solid var(--line); box-shadow: var(--lift); animation: rise 0.25s var(--ease) both; }
+.term-sheet b { display: block; font-size: 1.05rem; color: var(--accent); }
+.term-sheet p { margin: 6px 0 10px; line-height: 1.75; }
+.term-close { float: right; padding: 6px 16px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface-2); color: var(--ink); font: inherit; font-size: 0.9rem; cursor: pointer; }
+
+/* 首頁第一次來的導覽 */
+.welcome-card h2 { margin-bottom: 6px; }
+.welcome-steps { margin: 8px 0 12px; padding-left: 1.3em; line-height: 1.8; }
+.welcome-steps li { margin: 4px 0; }
+.welcome-steps a { color: var(--accent); }
+.pref-welcome { margin-top: 12px; }
+.term, :root[data-elder="1"] .term { display: inline; min-height: 0; min-width: 0; line-height: inherit; vertical-align: baseline; }
+.term:active { transform: none; }
