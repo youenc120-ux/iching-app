@@ -54,16 +54,51 @@ const POSITION_MEANINGS = [
   "動在上爻：事情已經到頭了，再往前就是過頭，該想的是怎麼收。",
 ];
 
-// ── 所問之事的面向 ── 依問題中的關鍵字歸類
+// ── 所問之事的面向 ── 依問題中的關鍵字打分數，分數最高的那一類為準。
+// 強的詞（工作、男友）3 分，弱的詞（認真、回來）1 分：「工作上他是認真的嗎」算事業，不算感情。
 const TOPICS = [
-  { key: "love", name: "感情", words: ["感情", "愛", "婚", "戀", "對象", "男友", "女友", "男朋友", "女朋友", "交往", "復合", "桃花", "曖昧", "分手", "老公", "老婆", "伴侶", "喜歡", "挽回", "告白", "追他", "追她", "前任", "回來", "回頭", "想我", "認真", "在乎", "心意", "在一起"] },
-  { key: "career", name: "事業", words: ["工作", "事業", "職", "升遷", "面試", "創業", "老闆", "主管", "公司", "同事", "跳槽", "offer", "專案", "合作", "裁", "離職", "辭職", "轉職", "加薪", "錄取", "上班"] },
-  { key: "money", name: "財運", words: ["錢", "財", "投資", "股", "基金", "買", "賣", "生意", "收入", "薪", "貸", "房", "賺", "虧"] },
-  { key: "study", name: "學業", words: ["考", "學", "升學", "論文", "成績", "申請", "讀書", "課"] },
-  { key: "health", name: "健康", words: ["病", "健康", "身體", "手術", "醫", "痛", "懷孕", "康復"] },
-  { key: "travel", name: "出行", words: ["旅", "出國", "搬", "遷", "移民", "出差", "遠行"] },
+  { key: "love", name: "感情", words: [
+    ["感情", 3], ["戀", 3], ["對象", 3], ["男友", 3], ["女友", 3], ["男朋友", 3], ["女朋友", 3], ["交往", 3], ["復合", 3], ["桃花", 3], ["曖昧", 3], ["分手", 3],
+    ["老公", 3], ["老婆", 3], ["伴侶", 3], ["另一半", 3], ["前任", 3], ["前男友", 3], ["前女友", 3], ["對的人", 3], ["正緣", 3], ["姻緣", 3], ["告白", 3], ["挽回", 3], ["離開他", 3], ["離開她", 3], ["離開我", 2],
+    ["結婚", 3], ["婚", 2], ["嫁", 2], ["娶", 2], ["喜歡", 2], ["愛我", 3], ["愛他", 3], ["愛她", 3], ["還愛", 3], ["追他", 3], ["追她", 3], ["在一起", 3], ["約會", 3], ["相親", 3],
+    ["愛", 1], ["想我", 1], ["回來", 1], ["回頭", 1], ["認真", 1], ["在乎", 1], ["心意", 1], ["不回我", 1], ["已讀", 1], ["忘不了", 3], ["放不下", 2], ["想他", 2], ["想她", 2], ["心裡還有", 2], ["外遇", 3], ["出軌", 3], ["劈腿", 3], ["變心", 3],
+  ] },
+  { key: "career", name: "事業", words: [
+    ["工作", 3], ["事業", 3], ["升遷", 3], ["面試", 3], ["創業", 3], ["老闆", 3], ["主管", 3], ["公司", 3], ["同事", 3], ["跳槽", 3], ["offer", 3], ["專案", 2], ["合作", 2],
+    ["裁員", 3], ["離職", 3], ["辭職", 3], ["轉職", 3], ["加薪", 3], ["錄取", 2], ["上班", 3], ["職場", 3], ["職業", 3], ["行業", 3], ["客戶", 2], ["業績", 3], ["職", 1], ["當老師", 3], ["適合當", 2], ["適合做", 2],
+  ] },
+  { key: "money", name: "財運", words: [
+    ["財運", 4], ["借錢", 4], ["錢", 3], ["財", 2], ["投資", 3], ["股票", 3], ["股", 2], ["基金", 3], ["生意", 3], ["收入", 3], ["薪", 2], ["貸款", 3], ["貸", 2], ["買房", 3], ["賣房", 3], ["房子", 2],
+    ["買", 1], ["賣", 1], ["賺", 3], ["虧", 3], ["債", 3], ["中獎", 3], ["樂透", 3], ["彩券", 3], ["開店", 3], ["房租", 3], ["房東", 2], ["合夥", 3], ["存錢", 3], ["存到錢", 3], ["店", 1],
+  ] },
+  { key: "study", name: "學業", words: [
+    ["學業", 4], ["考試", 3], ["考上", 3], ["考", 2], ["升學", 3], ["論文", 3], ["成績", 3], ["申請", 2], ["讀書", 3], ["課", 2], ["學校", 3], ["研究所", 3], ["留學", 3], ["證照", 3], ["學", 1],
+  ] },
+  { key: "health", name: "健康", words: [
+    ["手術", 4], ["健康", 3], ["病", 3], ["身體", 3], ["醫", 3], ["開刀", 3], ["懷孕", 3], ["康復", 3], ["檢查", 2], ["痛", 1],
+  ] },
+  { key: "travel", name: "出行", words: [
+    ["出差", 3], ["旅行", 3], ["旅遊", 3], ["旅", 2], ["出國", 3], ["搬家", 3], ["搬", 2], ["遷", 2], ["移民", 3], ["遠行", 3], ["出門", 2],
+  ] },
 ];
+// 打分數前先拿掉容易誤判的詞：「考慮」不是考試、「同學會」不是學業、「可愛」不是感情
+const TOPIC_NOISE = /考慮|思考|參考|可愛|愛心|同學會?|學到|學會|痛苦|心痛|頭痛的事/g;
 
+function topicScores(question) {
+  const text = (question || "").toLowerCase().replace(TOPIC_NOISE, "　");
+  return TOPICS.map((topic) => {
+    let score = 0, at = -1;
+    let rest = text;
+    // 長的詞先比對，比對到就從句子裡拿掉，「男朋友」不會再被「朋友」重複算
+    for (const [word, weight] of [...topic.words].sort((x, y) => y[0].length - x[0].length)) {
+      if (rest.includes(word)) { score += weight; at = Math.max(at, rest.indexOf(word)); rest = rest.split(word).join("　"); }
+    }
+    if (topic.key === "love" && /我們(還|之間|兩個|的未來)|(他|她|對方)(對我|會不會回|還會)/.test(text)) score += 1;
+    if (topic.key === "love" && /(他|她|對方).{0,3}(適合|合不合|配不配)|(和|跟)(他|她)(適合|合不合|配|在一起)/.test(text)) score += 3;
+    if (topic.key === "travel" && /去.{1,6}(玩|旅|走走|度假)|出遊/.test(text)) score += 3;
+    return { topic, score, at };
+  });
+}
 // 每個面向依評等 1–5 的直話（索引 0 不用）
 const TOPIC_ADVICE = {
   love: [null,
@@ -122,30 +157,81 @@ function detectTopic(question, chosen) {
   const general = { key: "general", name: "整體" };
   if (chosen === "general") return general;
   if (chosen && chosen !== "auto") return TOPICS.find((topic) => topic.key === chosen) || general;
-  const text = (question || "").toLowerCase();
-  return TOPICS.find((topic) => topic.words.some((word) => text.includes(word))) || general;
+  // 同分時取句子裡比較後面的那一類：「老公的事業」問的是事業
+  const best = topicScores(question).reduce((m, x) => (x.score > m.score || (x.score === m.score && x.score > 0 && x.at > m.at) ? x : m), { score: 0, at: -1 });
+  return best.score > 0 ? best.topic : general;
 }
 
 // ── 問法 ── 同一個卦，問「該不該」「會不會」「什麼時候」要的答案不一樣。
 // 先看問題是哪一種問法，再用那種問法該有的句子直接回答。由上往下比對，先符合的為準。
+// 「還是」不一定是二選一：「分手了還是很想他」的「還是」是「仍然」
+const CHOICE_FALSE = /還是(很|會|不|沒|一樣|一直|想|放不下|忘不了|覺得|在|有點|好|要我|愛)/;
 const QUESTION_FORMS = [
-  ["choice", /還是|或者|或是|哪一個|哪個|哪一家|哪間|哪邊|選哪/],
-  ["timing", /什麼時候|何時|幾時|多久|哪一年|哪年|幾月|幾歲|多快|要等到/],
-  ["how", /怎麼辦|怎麼做|該怎麼|要怎麼|如何(做|處理|面對|解決|應對|改善|挽回)/],
-  ["decision", /該不該|要不要|應不應該|可不可以|適不適合|好不好|值不值得|能不能(去|做|買|接|換|投|信|嫁|娶|簽)|是否(該|要|應|適合|值得)|(該|應該|要|可以|適合|值得|建議).*嗎|^(該|要不|可以).*/],
-  ["mind", /(他|她|對方|前任|前男友|前女友|老公|老婆|先生|太太|男友|女友|主管|老闆|客戶).*(喜歡|愛|想我|想念|在乎|在意|感覺|心裡|真心|怎麼看|怎麼想|有意思)|對我.*(有意思|有感覺|真心|認真)/],
-  ["outcome", /會不會|能不能|能否|是否|有沒有機會|成不成|過不過|順不順|會.*嗎|能.*嗎|有.*嗎|可能.*嗎|順利嗎|成功嗎|有機會/],
-  ["state", /怎麼樣|怎樣|如何|運勢|狀況|近況|發展|走向|前景|運氣/],
+  ["why", /為什麼|為何|為啥|怎麼會|原因|怎麼老是|怎麼總是/],
+  ["choice", (t) => (/(.{2,})(還是|或是|或者)(.{2,})/.test(t) && !CHOICE_FALSE.test(t)) || /哪一個|哪個|哪一家|哪間|哪邊|選哪|哪一份|哪一條/.test(t)],
+  ["timing", /什麼時候|何時|幾時|多久|哪一年|哪年|幾月|幾歲|多快|要等到|等多久/],
+  ["state", /(運勢|運氣|財運|感情運|事業運|桃花運|工作運|狀況|近況|運程)(好不好|如何|怎麼樣|怎樣|會好嗎)/],
+  ["how", /怎麼辦|怎麼做|該怎麼|要怎麼|如何(做|處理|面對|解決|應對|改善|挽回|相處|走|開口|放下)|怎麼(走下去|相處|挽回|放下|開口|改善)/],
+  ["decision", /該不該|要不要|應不應該|可不可以|適不適合|好不好|值不值得|是不是(該|要|應該)|能不能(去|做|買|接|換|投|信|嫁|娶|簽)|是否(該|要|應|適合|值得)|(該|應該|要|可以|適合|值得|建議).*嗎|^(該|要不|可以).*|[^運況氣會]好嗎$/],
+  ["mind", /(他|她|對方|前任|前男友|前女友|老公|老婆|先生|太太|男友|女友|主管|老闆|客戶|婆婆|爸媽|家人|朋友).*(喜歡|愛|想我|想念|在乎|在意|感覺|心裡|真心|怎麼看|怎麼想|有意思|看法|評價|印象|態度|認真)|對我.*(有意思|有感覺|真心|認真)/],
+  ["outcome", /是不是|會不會|能不能|能否|是否|有沒有機會|成不成|過不過|順不順|會.*嗎|能.*嗎|有.*嗎|可能.*嗎|順利嗎|成功嗎|有機會/],
+  ["state", /怎麼樣|怎樣|如何|運勢|狀況|近況|發展|走向|前景|運氣|好嗎/],
 ];
 // 問的是不是壞事會不會發生。這種問題，卦好代表「不會發生」，答案要反過來講。
-const BAD_OUTCOME = /失敗|分手|離婚|離開我|被裁|裁員|失業|虧|賠|落榜|沒上|落選|出事|生病|惡化|復發|被騙|吃虧|倒閉|輸|背叛|外遇|出軌|劈腿|危險|後悔|被拒|拒絕|分開|翻臉|破局|黃掉|泡湯|告吹|被告|坐牢|出意外|變心|不要我/;
+const BAD_OUTCOME = /破財|損失|受傷|被甩|被拋棄|漲價|漲房租|被罵|被開除|離開|失敗|分手|離婚|離開我|被裁|裁員|失業|虧|賠|落榜|沒上|落選|出事|生病|惡化|復發|被騙|吃虧|倒閉|輸|背叛|外遇|出軌|劈腿|危險|後悔|被拒|拒絕|分開|翻臉|破局|黃掉|泡湯|告吹|被告|坐牢|出意外|變心|不要我/;
 
 function detectForm(question) {
   const text = (question || "").trim();
   if (!text) return { type: "none" };
-  const hit = QUESTION_FORMS.find(([, pattern]) => pattern.test(text));
-  const type = hit ? hit[0] : "open";
+  const hit = QUESTION_FORMS.find(([, pattern]) => (typeof pattern === "function" ? pattern(text) : pattern.test(text)));
+  let type = hit ? hit[0] : "open";
+  // 沒有問句、只寫了一件事（「這個月財運」「小孩的學業」）：當作問現況
+  if (type === "open" && text.length <= 14 && detectTopic(text, "auto").key !== "general") type = "state";
+  if (type === "open" && /運$|運勢|今年|這個月|本月|最近/.test(text) && text.length <= 14) type = "state";
+  // 其他以「嗎」結尾的問句，都是在問「是或不是」
+  if ((type === "open" || type === "state") && /嗎$/.test(text.replace(/[？?。！!]+$/, "")) && !/(運勢|運氣|狀況|近況)/.test(text)) type = "outcome";
   return { type, bad: type === "outcome" && BAD_OUTCOME.test(text) };
+}
+
+// 問題裡真正要決定的那件事：「我該不該換工作」→「換工作」。抓不準就回傳空字串，寧可不說也不說錯。
+const SUBJECT_LEAD = /^(我們|我|你|現在|目前|最近|今年|明年|這次|這個月|還|真的|到底|在|正在|考慮|想|想要|，|,|\s)+/;
+function questionSubject(question) {
+  const text = (question || "").trim().replace(/[？?。！!～~]+$/, "");
+  const clean = (x) => (x || "").replace(SUBJECT_LEAD, "").replace(/(呢|嗎|啊|呀|比較好|好呢|好嗎|好)$/, "").trim();
+  const ok = (x) => x.length >= 2 && x.length <= 14 && !/[，,。]/.test(x);
+  let m = text.match(/(該不該|要不要|應不應該|可不可以|適不適合|值不值得|是不是該|是不是要|是不是應該|是否該|是否要|是否適合)(.*)$/);
+  if (m) {
+    const after = clean(m[2]);
+    if (ok(after)) return after;
+    const before = clean(text.slice(0, m.index));
+    if (ok(before)) return before + (after.length === 1 ? "" : after);
+    return "";
+  }
+  m = text.replace(SUBJECT_LEAD, "").match(/^(?:要|該|應該|適合|值得|可以)(.+?)嗎$/);
+  if (m) { const x = clean(m[1]); if (ok(x)) return x; }
+  m = text.match(/^(.+?)(值得|好|適合|可以|划算)嗎$/);
+  if (m) { const x = clean(m[1]); if (ok(x)) return x; }
+  return "";
+}
+
+// 一次把問題讀懂：類別、問法、要決定的事、二選一的兩個選項
+function parseQuestion(question, chosenTopic) {
+  const text = (question || "").trim();
+  const form = detectForm(text);
+  const topic = detectTopic(text, chosenTopic || "auto");
+  const subject = form.type === "decision" ? questionSubject(text) : "";
+  let options = null;
+  if (form.type === "choice") {
+    const parts = text.replace(/[？?。！!]/g, "").split(/還是|或是|或者/);
+    if (parts.length >= 2) {
+      const a = parts[0].replace(/^(我們|我)?(現在|目前)?(到底)?(該|要|應該|是要|是該)?(選)?/, "").trim().slice(0, 16);
+      const b = parts[1].replace(/(比較好|好呢|好|呢)$/, "").trim().slice(0, 16);
+      if (a && b) options = [a, b];
+    }
+    const pair = text.match(/^(?:我們|我)?(?:該|要)?(?:選)?(.{1,12}?)(?:和|跟|與)(.{1,12}?)(?:要)?(?:選)?(哪個|哪一個|哪邊|哪間|哪家|哪份)/);
+    if (!options && pair) options = [pair[1].trim(), pair[2].trim()];
+  }
+  return { text, form, topic, subject, options };
 }
 
 // 各種問法在評等 1–5 時的直接回答（索引 0 不用）
@@ -185,6 +271,14 @@ const FORM_ANSWERS = {
     "目前的狀況平平，沒有大好也沒有大壞。",
     "目前的狀況不錯，方向是對的。",
     "目前的狀況很好，正在往上走。",
+  ],
+  // 問「為什麼」：先說這個原因接下來會不會解開
+  why: [null,
+    "原因不是一時的運氣差，而是局面本身有問題；不改變做法，這種情況會持續。",
+    "原因出在實際的阻礙上，不是你想太多。下面說的那一點要正面處理。",
+    "原因有一半在環境、一半在你自己，不是單一因素。",
+    "原因是暫時的，整體方向沒有錯，調整一下就會順。",
+    "這只是過程中的小波折，大方向很好，不必太在意。",
   ],
   choice: [null,
     "這一卦是凶：你心裡偏向的那個選項有嚴重的問題。",
@@ -230,9 +324,12 @@ const FORM_FOLLOWUPS = {
 };
 
 // 依問法組出「直說」的第一句
-function directAnswer(form, level, movingCount) {
+function directAnswer(form, level, movingCount, subject) {
   switch (form.type) {
-    case "decision": return FORM_ANSWERS.decision[level] + "（卦回答的是「去做你問的這件事」好不好。）";
+    case "decision": return subject
+      ? `「${subject}」：${FORM_ANSWERS.decision[level]}`
+      : FORM_ANSWERS.decision[level] + "（卦回答的是「去做你問的這件事」好不好。）";
+    case "why": return `你問的是原因。${FORM_ANSWERS.why[level]}`;
     case "outcome": return (form.bad ? FORM_ANSWERS.outcomeBad : FORM_ANSWERS.outcome)[level];
     case "mind": return `${FORM_ANSWERS.mind[level]}卦反映的是他現在的狀態，人的想法會變；想知道確切的答案，最準的還是直接問他。`;
     case "state": return FORM_ANSWERS.state[level];
@@ -279,11 +376,12 @@ function composeReading(entry, result, guide) {
   // 總評等：為主的辭句算兩份，其餘各算一份
   const level = Math.round((main.rating * 2 + others.reduce((sum, f) => sum + f.rating, 0)) / (2 + others.length));
   const tone = LEVELS[level];
-  const topic = detectTopic(entry.question, entry.topic);
+  const asked0 = parseQuestion(entry.question, entry.topic);
+  const topic = asked0.topic;
   const sections = [];
 
   // 一、直說：先照問法直接回答，再補上這一類事情的說明
-  const form = detectForm(entry.question);
+  const form = asked0.form;
   const asked = entry.question ? `你問：「${entry.question}」\n` : "";
   const followTable = FORM_FOLLOWUPS[form.bad ? "outcomeBad" : form.type];
   let follow = followTable ? followTable[level] : TOPIC_ADVICE[topic.key][level];
@@ -293,7 +391,19 @@ function composeReading(entry, result, guide) {
       : `${follow}身體的事以醫師的診斷為準。`;
   }
   // 結論之後，用這一卦、這一爻本身的內容說明你這件事，不只是依吉凶給一句通用的話
-  const lines = [`${asked}${directAnswer(form, level, moving.length)}`];
+  let first = directAnswer(form, level, moving.length, asked0.subject);
+  // 問「為什麼」：原因直接從內外卦說，不只給吉凶
+  if (form.type === "why") {
+    first += `
+原因有兩面。你自己這一邊：${TRIGRAM_TRAITS[primary.lower].inner}。對方或環境那一邊：${TRIGRAM_TRAITS[primary.upper].outer}。`;
+  }
+  // 二選一：把兩個選項說出來，告訴他怎麼比
+  if (form.type === "choice" && asked0.options) {
+    first = `你在「${asked0.options[0]}」和「${asked0.options[1]}」之間猶豫。一卦只能回答一件事：${FORM_ANSWERS.choice[level]}`
+      + `
+想直接比較，到塔羅用「二選一」牌陣，或在這裡分兩次問：「${asked0.options[0]}好嗎」「${asked0.options[1]}好嗎」。`;
+  }
+  const lines = [`${asked}${first}`];
   const hasScenes = typeof SCENES !== "undefined";
   if (hasScenes) {
     // 沒有類別時，整卦的處境在下面「處境」那一段，這裡不重複
@@ -375,5 +485,5 @@ function composeReading(entry, result, guide) {
 
 // 讓 Node 也能載入做測試；在瀏覽器裡這段不會執行
 if (typeof module !== "undefined") {
-  module.exports = { RATINGS, ratingOf, detectTopic, detectForm, directAnswer, composeReading };
+  module.exports = { RATINGS, ratingOf, detectTopic, detectForm, questionSubject, parseQuestion, directAnswer, composeReading };
 }

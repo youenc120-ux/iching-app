@@ -415,7 +415,7 @@ function qimenWeek(from, topic, meStem, days = 7) {
   }
 
   // 從首頁「想問什麼？」帶過來的問題：猜類別
-  const asked = new URLSearchParams(location.search).get("q");
+  const asked = new URLSearchParams(location.search).get("q") || (() => { try { return new URLSearchParams(location.search).get("from") === "ask" ? sessionStorage.getItem("ask-q") : ""; } catch { return ""; } })();
   if (asked) {
     const guess = qmGuessTopic(asked);
     topic = guess;

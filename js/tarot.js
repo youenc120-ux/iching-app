@@ -94,12 +94,13 @@ function chooseSpread(form, question) {
   if (form.type === "decision") return "doOrNot";
   if (form.type === "mind") return "mind";
   if (form.type === "how") return "how";
+  if (form.type === "why") return "three";
   if (form.type === "open" && question.length > 22) return "celtic";
   return "three";
 }
 
 const FORM_PHRASES = {
-  choice: "你在兩個選項之間猶豫", decision: "你想知道該不該做", mind: "你想知道對方的心意",
+  choice: "你在兩個選項之間猶豫", decision: "你想知道該不該做", why: "你想知道原因", mind: "你想知道對方的心意",
   how: "你想知道該怎麼做", timing: "你想知道什麼時候", outcome: "你想知道會不會成", state: "你想知道現在的狀況", open: "", none: "",
 };
 
@@ -172,9 +173,10 @@ function tarotTiming(cards) {
 function tarotReading(entry) {
   const def = SPREADS[entry.spread];
   const cards = entry.cards;
-  const topic = detectTopic(entry.question, entry.topic);
+  const asked = parseQuestion(entry.question, entry.topic);
+  const topic = asked.topic;
   const field = TOPIC_FIELD[topic.key];
-  const form = detectForm(entry.question);
+  const form = asked.form;
   const topicText = (p) => cardSide(p)[field] || cardSide(p).general;
 
   let total = 0, weights = 0;
@@ -197,9 +199,10 @@ function tarotReading(entry) {
     const la = cardLevel(a), lb = cardLevel(b);
     level = Math.max(la, lb);
     if (entry.spread === "doOrNot") {
-      if (la - lb >= 1) summary.push(`去做。「去做」那張${cardLabel(a)}明顯比「不做」的${cardLabel(b)}有利。${la <= 2 ? "不過去做也不輕鬆，只是比不做好一點，心理準備要做足。" : ""}`);
-      else if (lb - la >= 1) summary.push(`先不要做。「不做」那張${cardLabel(b)}比「去做」的${cardLabel(a)}好，現在去做會吃虧。`);
-      else summary.push("做或不做，牌面差不多，沒有哪一邊明顯比較好。這時候看「建議」那張牌，以及你自己最在乎的是什麼。");
+      const about = asked.subject ? `「${asked.subject}」：` : "";
+      if (la - lb >= 1) summary.push(`${about}去做。「去做」那張${cardLabel(a)}明顯比「不做」的${cardLabel(b)}有利。${la <= 2 ? "不過去做也不輕鬆，只是比不做好一點，心理準備要做足。" : ""}`);
+      else if (lb - la >= 1) summary.push(`${about}先不要做。「不做」那張${cardLabel(b)}比「去做」的${cardLabel(a)}好，現在去做會吃虧。`);
+      else summary.push(about + "做或不做，牌面差不多，沒有哪一邊明顯比較好。這時候看「建議」那張牌，以及你自己最在乎的是什麼。");
     } else {
       if (Math.abs(la - lb) >= 1) {
         const [win, lose, wc, lc] = la > lb ? [names[0], names[1], a, b] : [names[1], names[0], b, a];
@@ -213,7 +216,11 @@ function tarotReading(entry) {
     if (form.type === "timing") summary.push(tarotTiming(cards));
     else if (form.type === "how") summary.push(`你問的是該怎麼做。整體來看：${tarotWords(LEVELS[level].verdict)}`);
     else if (form.type === "choice") summary.push(`一次看不出兩個選項的高下，下次把兩個選項寫成「A 還是 B」，我會用二選一牌陣。整體來看：${tarotWords(LEVELS[level].verdict)}`);
-    else summary.push(tarotWords(directAnswer(form, level, cards.length)));
+    else if (form.type === "why") {
+      // 原因看第一張（過去／根源）；只有一張就看那一張
+      summary.push(`${tarotWords(directAnswer(form, level, cards.length))}
+牌指出的原因是「${positionName(entry, 0)}」的${cardLabel(cards[0])}：${topicText(cards[0])}`);
+    } else summary.push(tarotWords(directAnswer(form, level, cards.length, asked.subject)));
 
     const keyIndex = def.positions.reduce((best, pos, i) => (pos.weight > def.positions[best].weight ? i : best), 0);
     const key = cards[keyIndex];
@@ -451,18 +458,17 @@ function drawOneWidget(session) {
 // ── 一輪占卜 ──
 async function startReading(question) {
   busy = true;
-  const form = detectForm(question);
-  const topic = detectTopic(question, "auto");
+  const asked = parseQuestion(question);
+  const { form, topic } = asked;
   const spread = chooseSpread(form, question);
   session = { question, topic: "auto", spread, options: undefined, cards: [], followups: [], reversals: $("#allow-reversed").checked, time: Date.now(), deck: [] };
-  if (spread === "choice") {
-    const parts = question.replace(/[？?。！!]/g, "").split(/還是|或是|或者/);
-    session.options = parts.length >= 2
-      ? [parts[0].replace(/^(我)?(現在)?(該|要|應該|是要)?(選)?/, "").trim().slice(0, 16) || "A", parts[1].trim().slice(0, 16) || "B"]
-      : ["A", "B"];
-  }
+  if (spread === "choice") session.options = asked.options || ["A", "B"];
   userSay(question);
-  const intro = [FORM_PHRASES[form.type], topic.key !== "general" ? `這是${topic.name}方面的事` : ""].filter(Boolean).join("，");
+  // 先說我聽懂了什麼，讓問的人知道牌要回答的是哪一件事
+  const heard = form.type === "decision" && asked.subject ? `你想知道該不該「${asked.subject}」`
+    : form.type === "choice" && asked.options ? `你在「${asked.options[0]}」和「${asked.options[1]}」之間猶豫`
+    : form.bad ? "你擔心的是壞事會不會發生" : FORM_PHRASES[form.type];
+  const intro = [heard, topic.key !== "general" ? `這是${topic.name}方面的事` : ""].filter(Boolean).join("，");
   const def = SPREADS[spread];
   const labels = def.positions.map((_, i) => positionName(session, i));
   await say(`${intro ? intro + "。" : "我聽到了。"}我用「${def.name}」來看，抽 ${labels.length} 張：${labels.join("、")}。\n洗牌的時候，在心裡把問題再想一次。`);

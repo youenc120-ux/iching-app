@@ -199,7 +199,7 @@ function qianReading(entry) {
   let answer;
   if (form.type === "timing") answer = `籤詩不會給確切的日期。${q.level >= 4 ? "這是好籤，事情的走向是順的，不用等太久。" : q.level === 3 ? "這是中籤，事情會動，但需要時間，中間可能反覆。" : "這支籤不順，會比你預期的晚，也可能不成。"}`;
   else if (form.type === "choice") answer = `一支籤只能回答一件事，沒辦法比較兩個選項。可以分開各求一次「選這個好不好」。先說整體：${words(LEVELS[q.level].verdict)}`;
-  else answer = words(directAnswer(form, q.level, 0));
+  else answer = words(directAnswer(form, q.level, 0, questionSubject(entry.question)));
   const lines = [answer, `【籤詩的意思】${q.plain}`];
   const asked = keys.filter((k) => q.cats[k]).map((k) => `${k}：${q.cats[k]}`);
   if (asked.length) lines.push(`【你問的事，籤譜上寫】${asked.join("　")}`);

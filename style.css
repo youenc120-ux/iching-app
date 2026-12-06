@@ -1683,3 +1683,8 @@ button.primary { box-shadow: 0 0 16px rgba(124, 232, 255, 0.28); }
 :root[data-mode="light"] .tiles .cover img { opacity: 1; mix-blend-mode: normal; }
 .tiles-more { margin: 12px 4px 0; text-align: center; font-size: 0.8rem; }
 .home .people-card h2 { text-align: center; font-family: var(--sans); font-size: 0.74rem; font-weight: 500; letter-spacing: 0.4em; color: var(--muted); }
+
+/* 首頁「想問什麼？」：先說讀到了什麼，再給建議 */
+.ask-heard { margin: 14px 2px 4px; font-size: 0.95rem; color: var(--ink); }
+.ask-more { margin: 10px 2px 0; font-size: 0.86rem; color: var(--muted); }
+.ask-more a { color: var(--accent); }

@@ -1,3 +1,11 @@
+// 從首頁「想問什麼？」帶過來的問題：存在這個分頁的 sessionStorage（不放進網址）；舊的 ?q= 網址也還能用
+function askedQuestion() {
+  const params = new URLSearchParams(location.search);
+  if (params.get("q")) return params.get("q");
+  if (params.get("from") !== "ask") return "";
+  try { return sessionStorage.getItem("ask-q") || ""; } catch { return ""; }
+}
+
 // 一步一頁與精簡結果，所有頁面共用。
 // 1. [data-flow] 裡的每個 .flow-step 一次只顯示一個，上方有步驟數，下方有「上一步／下一步」。
 //    #result 出現時收起步驟、只看結果，按「再問一件事」回到第一步。
@@ -54,7 +62,7 @@
     });
     show(0, false);
     // 從首頁「想問什麼？」帶過來的問題：填好，直接到下一步選類別
-    const asked = new URLSearchParams(location.search).get("q");
+    const asked = askedQuestion();
     const questionField = flow.querySelector("#question");
     if (asked && questionField) { questionField.value = asked; show(1, false); }
 
@@ -120,8 +128,8 @@
   // 塔羅：帶過來的問題直接送出；農民曆：帶過來的事情直接挑日子
   const params = new URLSearchParams(location.search);
   const tarotInput = document.querySelector("#ask-input");
-  if (params.get("q") && tarotInput) {
-    tarotInput.value = params.get("q");
+  if (askedQuestion() && tarotInput) {
+    tarotInput.value = askedQuestion();
     setTimeout(() => document.querySelector("#composer").requestSubmit(), 500);
   }
   const pickEvent = document.querySelector("#pick-event");
