@@ -122,7 +122,7 @@ What the user disliked about the old look:
   - Esc, choosing a link, or pressing 關閉 closes the menu.
   - There is no bottom tab bar: the user rejected it.
 - **Home:** kept simple, in this order:
-  1. An orb with the date (a slowly turning star ring, plus the 國曆 date, weekday and 農曆) and a greeting.
+  1. A 3D armillary sphere (js/cosmos3d.js, plain canvas, no libraries): about 700 star points, three orbit rings, and the eight trigrams circling on the ecliptic ring. Drag to rotate; the stars scatter as you scroll; cards rise in with depth. The date sits in the middle, with a greeting below. It is drawn still in 長輩模式 and under reduced motion, and it pauses when off screen.
   2. A pill-shaped 「想問什麼？」 box.
   3. The today card: 干支, round 宜/忌 badges with 4 items each, one line of facts, and a link to the almanac.
   4. Two 2×2 tile groups (問一件事, 看命・挑日子), with a hint that the rest are in 「全部功能」.

@@ -2,14 +2,14 @@
 // 每次網站更新會換一個 CACHE 名稱：新版 service worker 安裝時一次把所有檔案（繞過瀏覽器暫存）抓齊，
 // 之後換頁直接從手機裡的快取拿，不用等網路；下次開啟時就換成新版，新舊檔案不會混在一起。
 // 本機開發（localhost）時一律先拿網路上的最新檔，改了檔案重新整理就看得到。
-const CACHE = "iching-v45";
+const CACHE = "iching-v46";
 const FILES = [
   "./", "index.html", "iching.html", "name.html", "numerology.html", "almanac.html", "qian.html", "tarot.html", "catalog.html", "bazi.html", "ziwei.html", "astro.html", "compat.html", "about.html", "palm.html", "taisui.html", "settings.html", "profile.html", "qimen.html", "year.html", "images/palm-cover.svg",
   "style.css", "manifest.webmanifest",
   "js/hexagrams-1.js", "js/hexagrams-2.js", "js/lunar-data.js", "js/divination.js", "js/texts.js", "js/reading.js",
   "js/scenes-1.js", "js/scenes-2.js", "js/advice.js", "js/scene.js",
   "js/najia.js", "js/app.js", "js/catalog.js", "js/birth.js", "js/poster.js", "js/bazi.js", "js/ziwei-texts.js", "js/ziwei.js", "js/astro-texts.js", "js/astro.js",
-  "js/compat.js", "js/qian-data.js", "js/qian.js", "js/tarot-cards.js", "js/tarot-minor.js", "js/tarot.js", "js/almanac.js", "js/almanac-page.js", "js/numerology.js", "js/numerology-page.js", "js/name-strokes.js", "js/name.js", "js/name-page.js", "js/palm-data.js", "js/palm-auto.js", "js/palm.js", "js/taisui.js", "js/prefs.js", "js/settings.js", "js/profile.js", "js/qimen.js", "js/personal.js", "js/compass.js", "js/year.js", "js/glossary.js", "js/ask-router.js", "js/home.js", "js/share.js", "js/flow.js", "js/pwa.js",
+  "js/compat.js", "js/qian-data.js", "js/qian.js", "js/tarot-cards.js", "js/tarot-minor.js", "js/tarot.js", "js/almanac.js", "js/almanac-page.js", "js/numerology.js", "js/numerology-page.js", "js/name-strokes.js", "js/name.js", "js/name-page.js", "js/palm-data.js", "js/palm-auto.js", "js/palm.js", "js/taisui.js", "js/prefs.js", "js/settings.js", "js/profile.js", "js/qimen.js", "js/personal.js", "js/compass.js", "js/year.js", "js/glossary.js", "js/ask-router.js", "js/home.js", "js/cosmos3d.js", "js/share.js", "js/flow.js", "js/pwa.js",
   "icons/icon-192.png", "icons/icon-512.png",
 ];
 const FONT_CACHE = "iching-fonts"; // Google 字型另外存，網站更新時不用重抓
