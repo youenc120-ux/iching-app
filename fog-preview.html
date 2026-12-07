@@ -7,6 +7,8 @@
   <meta name="robots" content="noindex">
   <title>霧面推頁（樣品）· 觀象</title>
   <link rel="icon" href="icons/icon-192.png">
+  <link rel="preload" as="image" href="images/hand-0.webp">
+  <link rel="preload" as="image" href="images/hand-3.webp">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@500;700&family=Cormorant+Garamond:ital,wght@0,500;1,500&display=swap">
@@ -16,17 +18,19 @@
     :root {
       --bg: #040a14; --ink: #e6f2f7; --muted: #92b2bf; --line: rgba(160, 220, 240, 0.16);
       --tag-bg: #e6f2f7; --tag-ink: #040a14; --red: #ff8a7a;
-      --hand: #8fd3ea; --hand-blend: screen; --fog: rgba(140, 200, 225, 0.10);
+      --hand-filter: invert(1) sepia(0.35) hue-rotate(150deg) brightness(0.92); --hand-blend: screen; --fog: rgba(140, 200, 225, 0.10); --glass: rgba(10, 22, 38, 0.10);
+      --cloud: radial-gradient(70% 45% at 82% 12%, rgba(124, 232, 255, 0.06), transparent 70%), radial-gradient(60% 50% at 15% 75%, rgba(169, 194, 255, 0.04), transparent 70%);
       --serif: "Cormorant Garamond", "Noto Serif TC", serif; --tc-serif: "Noto Serif TC", serif;
       --sans: "Noto Sans TC", system-ui, sans-serif;
     }
     :root.paper {
       --bg: #f4f3f0; --ink: #141414; --muted: #555; --line: rgba(0, 0, 0, 0.14);
       --tag-bg: #141414; --tag-ink: #f4f3f0; --red: #c8352b;
-      --hand: #0d0d0d; --hand-blend: multiply; --fog: rgba(255, 255, 255, 0.55);
+      --hand-filter: none; --hand-blend: multiply; --fog: rgba(255, 255, 255, 0.6); --glass: rgba(246, 245, 242, 0.06);
+      --cloud: radial-gradient(70% 45% at 85% 10%, rgba(255, 255, 255, 0.9), transparent 70%), radial-gradient(55% 45% at 10% 80%, rgba(0, 0, 0, 0.035), transparent 70%), radial-gradient(40% 30% at 60% 50%, rgba(0, 0, 0, 0.02), transparent 70%);
     }
     * { box-sizing: border-box; }
-    html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); color: var(--ink); font-family: var(--sans); -webkit-tap-highlight-color: transparent; }
+    html, body { margin: 0; height: 100%; overflow: hidden; background: var(--cloud), var(--bg); color: var(--ink); font-family: var(--sans); -webkit-tap-highlight-color: transparent; }
     body { overscroll-behavior: none; transition: background 0.4s; }
     .bar { position: fixed; z-index: 5; top: 0; left: 0; right: 0; display: flex; justify-content: space-between; align-items: center; padding: 14px 18px; font-size: 0.78rem; letter-spacing: 0.08em; }
     .bar a { color: inherit; text-decoration: none; }
@@ -34,10 +38,12 @@
     .viewport { position: fixed; inset: 0; touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab; }
 
     /* 手（在文字後面、玻璃後面） */
-    .hand { position: absolute; left: 0; top: 0; width: var(--hw); height: calc(var(--hw) * 1.3); pointer-events: none; will-change: transform, opacity; mix-blend-mode: var(--hand-blend); opacity: 0; color: var(--hand); transform-origin: 50% 40%; }
-    .hand svg { position: absolute; left: 0; top: 0; width: 100%; height: auto; overflow: visible; }
-    .hand .near { -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 55%, transparent 92%); mask-image: linear-gradient(to bottom, #000 0%, #000 55%, transparent 92%); }
-    .hand .arm { position: absolute; left: 30%; width: 42%; top: 86%; height: 160%; border-radius: 45% 45% 0 0; background: linear-gradient(to bottom, var(--hand), transparent 85%); filter: blur(22px); }
+    .hand { position: absolute; left: 0; top: 0; width: var(--hw); aspect-ratio: 840 / 2257; pointer-events: none; opacity: 0; will-change: transform, opacity; transform-origin: 54.5% 26.5%; mix-blend-mode: var(--hand-blend); filter: var(--hand-filter); }
+    .hand img { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; will-change: opacity; }
+    /* 霧面玻璃本身：一層很淡的乳白＋顆粒，手在它後面，字在它前面 */
+    .glass { position: absolute; inset: 0; z-index: 1; pointer-events: none; background: var(--glass); }
+    .glass::after { content: ""; position: absolute; inset: 0; opacity: 0.07; mix-blend-mode: overlay;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.1' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
 
     /* 頁面（文字在手的前面） */
     .track { position: absolute; left: 0; right: 0; top: 0; will-change: transform; z-index: 2; }
@@ -73,10 +79,9 @@
   <div class="bar"><a href="index.html">觀象 / 霧面推頁</a><span>樣品</span><button type="button" id="mode">淺色</button></div>
   <div class="viewport" id="vp">
     <div class="hand" id="hand" aria-hidden="true">
-      <div class="arm"></div>
-      <svg class="far" viewBox="0 0 200 260"><path id="shape" fill="currentColor" d="M70 262 C66 238 60 220 52 206 C44 192 30 178 20 162 C12 149 15 136 25 134 C35 132 43 142 51 152 C58 161 63 166 66 164 C64 148 60 120 56 92 C53 70 50 50 52 40 C54 29 67 27 70 38 C73 52 76 80 80 106 C82 112 86 112 87 104 C86 80 84 44 86 22 C87 9 101 8 103 20 C106 40 106 76 106 104 C107 110 111 110 112 104 C114 80 118 50 122 36 C125 25 138 28 137 40 C136 60 130 86 128 108 C129 114 133 114 135 108 C140 92 148 74 154 64 C159 55 171 60 167 71 C162 87 154 110 150 134 C148 160 150 190 146 214 C142 236 138 250 136 262 Z"/></svg>
-      <svg class="near" viewBox="0 0 200 260"><use href="#shape"/></svg>
+      <img src="images/hand-0.webp" alt="" decoding="async"><img src="images/hand-1.webp" alt="" decoding="async"><img src="images/hand-2.webp" alt="" decoding="async"><img src="images/hand-3.webp" alt="" decoding="async">
     </div>
+    <div class="glass"></div>
     <div class="track" id="track">
       <section class="page p1">
         <div class="stack"><div class="meta">今日一卦　/　06:14</div><div><span class="tag">HEXAGRAM 11</span></div></div>
@@ -123,30 +128,32 @@
 (() => {
   const root = document.documentElement;
   const vp = document.getElementById("vp"), track = document.getElementById("track"), hand = document.getElementById("hand");
-  const far = hand.querySelector(".far"), near = hand.querySelector(".near"), arm = hand.querySelector(".arm");
+  const layers = [...hand.querySelectorAll("img")];
   const count = document.getElementById("count");
   const N = track.children.length;
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches || root.dataset.elder === "1";
-  let H = innerHeight, W = innerWidth, HW = 0;
+  let H = innerHeight, W = innerWidth, HW = 0, HH = 0, prevY = 0;
 
   // 狀態：目前頁、頁面位移、手的位置（畫面比例）與遠近（depth 1 = 很遠很糊，0 = 貼在玻璃上）
   let index = 0, offset = 0, busy = false;
-  const h = { x: 0.5, y: 0.7, depth: 1, alpha: 0 };
+  const h = { x: 0.5, y: 0.7, depth: 1, alpha: 0, rot: 0, vy: 0 };
   function render() {
     track.style.transform = `translate3d(0, ${-index * H + offset}px, 0)`;
+    // 速度：移動快時手被拉長、變糊（動態模糊）
+    h.vy = h.vy * 0.6 + (h.y - prevY) * H * 0.4; prevY = h.y;
+    const speed = Math.min(1, Math.abs(h.vy) / 40);
     const d = h.depth;
-    // (x, y) 是指尖附近的位置；手掌在下面
-    hand.style.transform = `translate3d(${h.x * W - HW / 2}px, ${h.y * H - HW * 0.25}px, 0) scale(${1 + d * 0.22})`;
-    hand.style.opacity = h.alpha.toFixed(3);
-    far.style.filter = `blur(${(5 + d * 34).toFixed(1)}px)`;
-    far.style.opacity = (0.3 + (1 - d) * 0.4).toFixed(3);
-    near.style.filter = `blur(${(1.2 + d * 10).toFixed(1)}px)`;
-    near.style.opacity = Math.pow(1 - d, 2.2).toFixed(3);
-    arm.style.opacity = (0.22 + (1 - d) * 0.38).toFixed(3);
+    // 遠近 → 四張模糊程度不同的照片交叉淡入淡出（0 = 貼在玻璃上，3 = 很遠）
+    const lv = Math.min(3, d * 3 + speed * 0.9);
+    layers.forEach((im, i) => { im.style.opacity = Math.max(0, 1 - Math.abs(lv - i)).toFixed(3); });
+    const s = 1 + d * 0.3;
+    // (x, y) 是手掌中心
+    hand.style.transform = `translate3d(${(h.x * W - HW * 0.545).toFixed(1)}px, ${(h.y * H - HH * 0.2645).toFixed(1)}px, 0) rotate(${h.rot.toFixed(2)}deg) scale(${s.toFixed(3)}, ${(s * (1 + speed * 0.28)).toFixed(3)})`;
+    hand.style.opacity = (h.alpha * (0.38 + (1 - d) * 0.6)).toFixed(3);
     count.textContent = `${String(index + 1).padStart(2, "0")} / ${String(N).padStart(2, "0")}`;
   }
   const size = () => {
-    H = innerHeight; W = innerWidth; HW = Math.min(W * 0.5, 280);
+    H = innerHeight; W = innerWidth; HW = Math.min(W * 0.79, 430); HH = HW * 2257 / 840;
     root.style.setProperty("--vh", H + "px"); root.style.setProperty("--hw", HW + "px");
     render();
   };
@@ -162,10 +169,10 @@
 
   // 一次翻頁的四個階段：靠近、貼合、推移、離面
   async function approach(x, y) {
-    Object.assign(h, { x, y, depth: 1, alpha: 0 });
-    await tween(560, (t) => { h.depth = lerp(1, 0.2, t); h.alpha = Math.min(1, t * 1.6); }, ease.out);
+    Object.assign(h, { x, y: y + 0.05, depth: 1, alpha: 0, rot: x < 0.5 ? -7 : 7 }); prevY = h.y;
+    await tween(820, (t) => { h.depth = lerp(1, 0.22, t); h.alpha = Math.min(1, t * 1.4); h.y = y + 0.05 * (1 - t); h.rot = lerp(x < 0.5 ? -7 : 7, 0, t); }, ease.out);
   }
-  const press = () => tween(200, (t) => { h.depth = lerp(0.2, 0, t); }, ease.out).then(() => buzz(8));
+  const press = () => tween(260, (t) => { h.depth = lerp(0.22, 0, t); }, ease.out).then(() => buzz(8));
   async function push(dir, dur) {
     const y0 = h.y, from = offset, to = -dir * H;
     await tween(dur * Math.max(0.35, 1 - Math.abs(from) / H), (t) => { offset = lerp(from, to, t); h.y = y0 + (offset - from) / H; });
@@ -173,16 +180,16 @@
   }
   async function leave(dy) {
     const y0 = h.y, d0 = h.depth, a0 = h.alpha;
-    await tween(640, (t) => { h.y = y0 + dy * t; h.depth = lerp(d0, 1, t); h.alpha = lerp(a0, 0, ease.in(t)); }, ease.out);
+    await tween(700, (t) => { h.y = y0 + dy * t; h.depth = lerp(d0, 1, t); h.alpha = lerp(a0, 0, ease.in(t)); }, ease.out);
   }
   async function turn(dir) {
     if (busy) return; busy = true;
     if (still) { index = (index + dir + N) % N; render(); busy = false; return; }
-    await approach(0.4 + Math.random() * 0.2, dir > 0 ? 0.62 : 0.2);
+    await approach(0.42 + Math.random() * 0.16, dir > 0 ? 0.74 : 0.3);
     await press();
     await push(dir, 950);
-    await wait(140);
-    await leave(dir > 0 ? -0.2 : 0.2);
+    await wait(60);
+    await leave(dir > 0 ? -0.22 : 0.22);
     busy = false;
   }
 
@@ -193,7 +200,7 @@
     if (still) { drag = { y0: e.clientY, still: true }; return; }
     vp.setPointerCapture(e.pointerId);
     drag = { y0: e.clientY, contact: false, t0: performance.now() };
-    Object.assign(h, { x: e.clientX / W, y: e.clientY / H, depth: 1, alpha: 0 });
+    Object.assign(h, { x: e.clientX / W, y: e.clientY / H + 0.05, depth: 1, alpha: 0, rot: 0 }); prevY = h.y;
     const me = drag;
     tween(300, (t) => { if (drag === me && !me.contact) { h.depth = lerp(1, 0.2, t); h.alpha = t; } }, ease.out);
   });
@@ -201,7 +208,7 @@
     if (!drag || drag.still) return;
     const dy = e.clientY - drag.y0;
     h.x = lerp(h.x, e.clientX / W, 0.4);
-    h.y = e.clientY / H;
+    h.y = e.clientY / H + 0.05;
     if (!drag.contact && Math.abs(dy) > 6) { drag.contact = true; buzz(8); }
     if (drag.contact) { h.depth = Math.max(0, h.depth - 0.15); h.alpha = 1; offset = dy; }
     render();
