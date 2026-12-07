@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="zh-Hant" data-theme="tarot">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#040a14">
+  <meta name="robots" content="noindex">
+  <title>推開霧面（樣品）· 觀象</title>
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC&family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@600;700&display=swap">
+  <link rel="stylesheet" href="style.css">
+  <script src="js/prefs.js"></script>
+  <style>
+    .fog-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 0 0 14px; }
+    .fog-tabs button { padding: 10px 6px; border-radius: var(--radius-sm); border: 1px solid var(--line); background: var(--surface); color: var(--muted); font: inherit; font-size: 0.92rem; cursor: pointer; }
+    .fog-tabs button[aria-selected="true"] { color: var(--on-accent); background: var(--gold); border-color: transparent; box-shadow: var(--glow); font-weight: 700; }
+    .fog-note { color: var(--muted); font-size: 0.92rem; margin: 0 0 14px; min-height: 3.2em; }
+
+    /* 底下的結果 */
+    .stage { position: relative; border-radius: var(--radius); overflow: hidden; user-select: none; -webkit-user-select: none; }
+    .stage .card { margin: 0; }
+    .demo-result { text-align: center; padding: 28px 22px 26px; }
+    .demo-result .big { font-family: var(--serif); font-size: 2.6rem; font-weight: 700; margin: 6px 0 2px; letter-spacing: 0.1em; }
+    .demo-result .pos { color: var(--accent); font-weight: 700; letter-spacing: 0.3em; }
+    .demo-result .kw { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin: 12px 0 16px; }
+    .demo-result .kw span { padding: 3px 12px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-size: 0.88rem; }
+    .demo-result p { text-align: left; margin: 0; }
+    .demo-star { width: 74px; height: 74px; margin: 0 auto; border-radius: 50%; display: grid; place-items: center; font-family: var(--serif); font-size: 2rem; color: var(--on-accent); background: var(--gold); box-shadow: var(--glow); }
+
+    /* 共用：霧面玻璃 */
+    .glass { position: absolute; inset: 0; touch-action: none; cursor: grab;
+      -webkit-backdrop-filter: blur(16px) saturate(1.25); backdrop-filter: blur(16px) saturate(1.25);
+      background:
+        radial-gradient(120% 70% at 30% 10%, rgba(200, 245, 255, 0.22), transparent 60%),
+        radial-gradient(90% 60% at 80% 95%, rgba(124, 232, 255, 0.14), transparent 60%),
+        rgba(150, 200, 220, 0.10);
+    }
+    .glass::after { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0.35; mix-blend-mode: overlay;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
+    .glass-label { position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-50%); text-align: center; pointer-events: none; color: var(--ink); text-shadow: 0 0 12px rgba(4, 10, 20, 0.8); }
+    .glass-label b { display: block; font-family: var(--serif); font-size: 1.25rem; letter-spacing: 0.15em; }
+    .glass-label small { color: var(--ink); opacity: 0.8; }
+    .skip { position: absolute; right: 10px; bottom: 10px; z-index: 5; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line); background: rgba(4, 10, 20, 0.55); color: var(--ink); font: inherit; font-size: 0.8rem; cursor: pointer; }
+    .gone { opacity: 0 !important; pointer-events: none !important; }
+
+    /* 1 抹開 */
+    .wipe { transition: opacity 0.7s var(--ease), transform 0.7s var(--ease); -webkit-mask-size: 100% 100%; mask-size: 100% 100%; }
+    .wipe.gone { transform: scale(1.06); }
+
+    /* 2 推門 */
+    .door { position: absolute; top: 0; bottom: 0; width: 50%; touch-action: none; will-change: transform; }
+    .door.l { left: 0; right: auto; border-right: 1px solid rgba(180, 243, 255, 0.55); }
+    .door.r { right: 0; left: auto; border-left: 1px solid rgba(180, 243, 255, 0.55); }
+    .door.l::before, .door.r::before { content: ""; position: absolute; top: 0; bottom: 0; width: 18px; pointer-events: none; }
+    .door.l::before { right: -1px; background: linear-gradient(90deg, transparent, rgba(124, 232, 255, 0.35)); }
+    .door.r::before { left: -1px; background: linear-gradient(270deg, transparent, rgba(124, 232, 255, 0.35)); }
+    .doors.spring .door { transition: transform 0.55s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.55s; }
+    .doors.fly .door { transition: transform 0.6s var(--ease), opacity 0.6s; opacity: 0; }
+    .doors { position: absolute; inset: 0; touch-action: none; }
+    .doors .glass-label { z-index: 2; }
+    .chev { display: inline-block; color: var(--accent); animation: nudge 1.6s ease-in-out infinite; }
+    .chev.r { animation-direction: reverse; }
+    @keyframes nudge { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(-5px); } }
+
+    /* 3 吹散 */
+    .mist { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+
+    @media (prefers-reduced-motion: reduce) { .chev { animation: none; } }
+    :root[data-elder="1"] .chev { animation: none; }
+  </style>
+</head>
+<body>
+  <header class="page-head">
+    <span class="seal page-seal" aria-hidden="true">霧</span>
+    <div><h1>推開霧面</h1><p class="subtitle">三種樣品，挑一個你喜歡的</p></div>
+  </header>
+  <main>
+    <div class="fog-tabs" role="tablist">
+      <button type="button" role="tab" data-v="1" aria-selected="true">1 抹開霧氣</button>
+      <button type="button" role="tab" data-v="2">2 往兩邊推開</button>
+      <button type="button" role="tab" data-v="3">3 把霧吹散</button>
+    </div>
+    <p class="fog-note" id="note"></p>
+    <div class="stage" id="stage">
+      <section class="card demo-result">
+        <div class="demo-star" aria-hidden="true">✦</div>
+        <div class="big">星星</div>
+        <div class="pos">正位</div>
+        <div class="kw"><span>希望</span><span>療癒</span><span>慢慢變好</span></div>
+        <p>最難的那段已經過去了。現在不用急著證明什麼，照自己的步調把日子過好，事情會一點一點好轉。這張牌也在提醒你：對自己誠實，別再勉強配合別人的期待。</p>
+      </section>
+    </div>
+    <p style="text-align:center;margin-top:18px"><button type="button" class="btn" id="again">再試一次</button></p>
+    <p class="hint" style="text-align:center">這只是樣品頁，結果是固定的「星星」。挑好之後我會把它放到塔羅翻牌、求籤和卜卦的結果上；長輩模式和「減少動態」會自動改成直接顯示。</p>
+  </main>
+<script>
+(() => {
+  const stage = document.getElementById("stage");
+  const note = document.getElementById("note");
+  const NOTES = {
+    1: "用手指在霧面玻璃上來回抹，抹過的地方會變清楚；抹開一半左右，整片霧會散掉。",
+    2: "手指按住往左或往右拖（也可以兩指張開），霧面玻璃從中間分成兩扇往兩邊推開。推不夠會彈回來，推過一半就整個打開。",
+    3: "手指在霧上滑過，霧氣會被推開、慢慢飄走；推散一半以上，剩下的霧一口氣散開。",
+  };
+  const buzz = (ms) => { try { navigator.vibrate && navigator.vibrate(ms); } catch {} };
+  let cleanup = null;
+  let current = 1;
+
+  const skipBtn = (done) => {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "skip"; b.textContent = "直接看";
+    b.addEventListener("click", done);
+    return b;
+  };
+
+  // 1 抹開霧氣：遮罩畫布，手指畫過的地方挖空
+  function wipe() {
+    const g = document.createElement("div");
+    g.className = "glass wipe";
+    g.innerHTML = '<div class="glass-label"><b>用手指抹開</b><small>霧後面是你的牌</small></div>';
+    const label = g.firstChild;
+    const m = document.createElement("canvas");
+    const W = 90, H = Math.round(90 * stage.offsetHeight / stage.offsetWidth);
+    m.width = W; m.height = H;
+    const c = m.getContext("2d");
+    c.fillStyle = "#fff"; c.fillRect(0, 0, W, H);
+    const apply = () => { const u = `url(${m.toDataURL()})`; g.style.webkitMaskImage = u; g.style.maskImage = u; };
+    apply();
+    let down = false, last = null, moves = 0, done = false, pending = false;
+    const finish = () => { if (done) return; done = true; g.classList.add("gone"); buzz(18); skip.remove(); };
+    const toLocal = (e) => { const r = g.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * W, (e.clientY - r.top) / r.height * H]; };
+    const dab = (x, y) => {
+      const R = W * 0.13;
+      const grad = c.createRadialGradient(x, y, 0, x, y, R);
+      grad.addColorStop(0, "rgba(0,0,0,1)"); grad.addColorStop(0.6, "rgba(0,0,0,0.85)"); grad.addColorStop(1, "rgba(0,0,0,0)");
+      c.globalCompositeOperation = "destination-out"; c.fillStyle = grad;
+      c.beginPath(); c.arc(x, y, R, 0, Math.PI * 2); c.fill();
+    };
+    const cleared = () => { const d = c.getImageData(0, 0, W, H).data; let s = 0; for (let i = 3; i < d.length; i += 4) s += d[i]; return 1 - s / (255 * W * H); };
+    g.addEventListener("pointerdown", (e) => { down = true; last = toLocal(e); g.setPointerCapture(e.pointerId); dab(...last); label.style.opacity = 0; schedule(); });
+    g.addEventListener("pointermove", (e) => {
+      if (!down || done) return;
+      const p = toLocal(e);
+      const dist = Math.hypot(p[0] - last[0], p[1] - last[1]);
+      const steps = Math.max(1, Math.ceil(dist / 2));
+      for (let i = 1; i <= steps; i++) dab(last[0] + (p[0] - last[0]) * i / steps, last[1] + (p[1] - last[1]) * i / steps);
+      last = p;
+      if (++moves % 6 === 0) { buzz(4); if (cleared() > 0.5) finish(); }
+      schedule();
+    });
+    const up = () => { down = false; if (!done && cleared() > 0.42) finish(); };
+    g.addEventListener("pointerup", up); g.addEventListener("pointercancel", up);
+    function schedule() { if (pending) return; pending = true; requestAnimationFrame(() => { pending = false; apply(); }); }
+    const skip = skipBtn(finish);
+    stage.append(g, skip);
+    return () => { g.remove(); skip.remove(); };
+  }
+
+  // 2 推門：兩扇霧面玻璃往兩邊推開，推不夠會彈回
+  function doors() {
+    const wrap = document.createElement("div");
+    wrap.className = "doors";
+    wrap.innerHTML = '<div class="glass door l"></div><div class="glass door r"></div><div class="glass-label"><b><span class="chev">‹</span> 往兩邊推開 <span class="chev r">›</span></b><small>手指往旁邊拖，或兩指張開</small></div>';
+    const [L, R, label] = wrap.children;
+    const pts = new Map();
+    let start = 0, open = 0, done = false, passed = false;
+    const width = () => wrap.offsetWidth;
+    const spread = () => {
+      const v = [...pts.values()];
+      if (v.length >= 2) return Math.abs(v[0].x - v[1].x);
+      return v.length ? Math.abs(v[0].x - v[0].x0) * 2 : 0;
+    };
+    const set = (o) => {
+      open = o;
+      const half = o / 2;
+      L.style.transform = `translateX(${-half}px)`; R.style.transform = `translateX(${half}px)`;
+      label.style.opacity = Math.max(0, 1 - o / (width() * 0.25));
+    };
+    const rubber = (d) => { const t = width() * 0.5; return d < t ? d : t + (d - t) * 0.6; };
+    wrap.addEventListener("pointerdown", (e) => {
+      if (done) return;
+      wrap.setPointerCapture(e.pointerId);
+      wrap.classList.remove("spring");
+      pts.set(e.pointerId, { x: e.clientX, x0: e.clientX });
+      start = spread() - open;
+    });
+    wrap.addEventListener("pointermove", (e) => {
+      const p = pts.get(e.pointerId); if (!p || done) return;
+      p.x = e.clientX;
+      const o = rubber(Math.max(0, spread() - start));
+      set(o);
+      const over = o > width() * 0.5;
+      if (over !== passed) { passed = over; buzz(over ? 12 : 4); }
+    });
+    const end = (e) => {
+      if (!pts.has(e.pointerId)) return;
+      pts.delete(e.pointerId);
+      if (pts.size || done) { start = spread() - open; return; }
+      if (open > width() * 0.5) finish();
+      else { wrap.classList.add("spring"); set(0); passed = false; }
+    };
+    function finish() {
+      if (done) return; done = true; buzz(20);
+      wrap.classList.remove("spring"); wrap.classList.add("fly");
+      const w = width();
+      L.style.transform = `translateX(${-w * 0.75}px)`; R.style.transform = `translateX(${w * 0.75}px)`;
+      label.style.opacity = 0;
+      setTimeout(() => { wrap.style.pointerEvents = "none"; }, 50);
+      skip.remove();
+    }
+    wrap.addEventListener("pointerup", end); wrap.addEventListener("pointercancel", end);
+    const skip = skipBtn(finish);
+    stage.append(wrap, skip);
+    return () => { wrap.remove(); skip.remove(); };
+  }
+
+  // 3 吹散：底下一層霧（手指滑過就變薄），上面一團團霧氣被手指推開、飄走；散到一半，剩下的一口氣散開
+  function mist() {
+    const cv = document.createElement("canvas");
+    cv.className = "mist";
+    const label = document.createElement("div");
+    label.className = "glass-label";
+    label.innerHTML = "<b>把霧吹散</b><small>用手指在霧上滑過</small>";
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const W = stage.offsetWidth, H = stage.offsetHeight;
+    cv.width = W * dpr; cv.height = H * dpr;
+    const c = cv.getContext("2d"); c.scale(dpr, dpr);
+    // 一顆霧的圖
+    const sprite = document.createElement("canvas"); sprite.width = sprite.height = 64;
+    const sc = sprite.getContext("2d");
+    const sg = sc.createRadialGradient(32, 32, 0, 32, 32, 32);
+    sg.addColorStop(0, "rgba(220,247,255,0.5)"); sg.addColorStop(0.5, "rgba(170,225,240,0.2)"); sg.addColorStop(1, "rgba(150,210,230,0)");
+    sc.fillStyle = sg; sc.fillRect(0, 0, 64, 64);
+    // 底層霧：低解析度，放大畫上去自然就是柔邊
+    const S = 6, fw = Math.ceil(W / S), fh = Math.ceil(H / S);
+    const fog = document.createElement("canvas"); fog.width = fw; fog.height = fh;
+    const f = fog.getContext("2d");
+    f.fillStyle = "rgba(70,110,128,0.93)"; f.fillRect(0, 0, fw, fh);
+    for (let i = 0; i < fw * fh / 6; i++) { const r = 2 + Math.random() * 6; f.globalAlpha = 0.25 + Math.random() * 0.35; f.drawImage(sprite, Math.random() * fw - r, Math.random() * fh - r, r * 2, r * 2); }
+    f.globalAlpha = 1;
+    const N = Math.round(W * H / 900);
+    const ps = Array.from({ length: N }, () => ({
+      x: Math.random() * W, y: Math.random() * H, vx: 0, vy: 0,
+      r: 22 + Math.random() * 30, a: 0.45 + Math.random() * 0.5, ph: Math.random() * 6.28,
+    }));
+    let ptr = null, done = false, raf = 0, t = 0, burstAt = 0, moves = 0;
+    const cleared = () => { const d = f.getImageData(0, 0, fw, fh).data; let s = 0; for (let i = 3; i < d.length; i += 4) s += d[i]; return 1 - s / (255 * 0.93 * fw * fh); };
+    const finish = () => {
+      if (done) return; done = true; buzz(20); burstAt = t;
+      ps.forEach((p) => { const dx = p.x - W / 2, dy = p.y - H / 2, d = Math.hypot(dx, dy) || 1; p.vx += dx / d * (5 + Math.random() * 6); p.vy += dy / d * (5 + Math.random() * 6); });
+      label.remove(); skip.remove(); cv.style.pointerEvents = "none";
+    };
+    const loc = (e) => { const r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+    // 沿著手指走過的線段：底層霧變薄、霧團被推開（滑得快也不會漏掉）
+    const pushSeg = (a, b) => {
+      const sx = b.x - a.x, sy = b.y - a.y, len = Math.hypot(sx, sy), len2 = len * len || 1, R = 64;
+      f.globalCompositeOperation = "destination-out";
+      const steps = Math.max(1, Math.ceil(len / 8));
+      for (let i = 0; i <= steps; i++) {
+        const x = (a.x + sx * i / steps) / S, y = (a.y + sy * i / steps) / S, r = 48 / S;
+        const g = f.createRadialGradient(x, y, 0, x, y, r);
+        g.addColorStop(0, "rgba(0,0,0,0.55)"); g.addColorStop(1, "rgba(0,0,0,0)");
+        f.fillStyle = g; f.beginPath(); f.arc(x, y, r, 0, 6.29); f.fill();
+      }
+      f.globalCompositeOperation = "source-over";
+      ps.forEach((p) => {
+        const k = Math.max(0, Math.min(1, ((p.x - a.x) * sx + (p.y - a.y) * sy) / len2));
+        const dx = p.x - (a.x + sx * k), dy = p.y - (a.y + sy * k), d = Math.hypot(dx, dy);
+        if (d < R) { const q = 1 - d / R; p.vx += (dx / (d || 1)) * q * 4 + sx * q * 0.06; p.vy += (dy / (d || 1)) * q * 4 + sy * q * 0.06; p.a *= 1 - q * 0.35; }
+      });
+    };
+    cv.addEventListener("pointerdown", (e) => { cv.setPointerCapture(e.pointerId); ptr = loc(e); pushSeg(ptr, ptr); label.style.opacity = 0; });
+    cv.addEventListener("pointermove", (e) => {
+      if (!ptr || done) return;
+      const n = loc(e); pushSeg(ptr, n); ptr = n;
+      if (++moves % 8 === 0) { buzz(3); if (cleared() > 0.5) finish(); }
+    });
+    const up = () => { ptr = null; if (!done && cleared() > 0.4) finish(); };
+    cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up);
+    const loop = () => {
+      t++;
+      const fade = done ? Math.max(0, 1 - (t - burstAt) / 45) : 1;
+      c.clearRect(0, 0, W, H);
+      c.globalAlpha = fade;
+      c.imageSmoothingEnabled = true;
+      c.drawImage(fog, 0, 0, W, H);
+      ps.forEach((p) => {
+        p.vx += Math.sin(t * 0.01 + p.ph) * 0.015; p.vy += Math.cos(t * 0.013 + p.ph) * 0.015;
+        p.x += p.vx; p.y += p.vy;
+        const damp = done ? 0.97 : 0.9; p.vx *= damp; p.vy *= damp;
+        c.globalAlpha = p.a * fade;
+        c.drawImage(sprite, p.x - p.r, p.y - p.r, p.r * 2, p.r * 2);
+      });
+      c.globalAlpha = 1;
+      if (!done || t - burstAt < 50) raf = requestAnimationFrame(loop);
+      else c.clearRect(0, 0, W, H);
+    };
+    raf = requestAnimationFrame(loop);
+    const skip = skipBtn(finish);
+    stage.append(cv, label, skip);
+    return () => { cancelAnimationFrame(raf); cv.remove(); label.remove(); skip.remove(); };
+  }
+
+  const run = (v) => {
+    if (cleanup) cleanup();
+    current = v;
+    note.textContent = NOTES[v];
+    document.querySelectorAll(".fog-tabs button").forEach((b) => b.setAttribute("aria-selected", String(+b.dataset.v === v)));
+    cleanup = { 1: wipe, 2: doors, 3: mist }[v]();
+  };
+  document.querySelectorAll(".fog-tabs button").forEach((b) => b.addEventListener("click", () => run(+b.dataset.v)));
+  document.getElementById("again").addEventListener("click", () => run(current));
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => run(1)); else run(1);
+})();
+</script>
+</body>
+</html>
