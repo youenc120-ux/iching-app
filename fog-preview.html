@@ -141,11 +141,13 @@
   const PALM = [463, 613], WRIST_Y = 790, ANCHOR = [458 / 840, 597 / 2257];
   // 貼上去的順序：中指、無名指、食指、小指、大拇指
   const ORDER = [2, 3, 1, 4, 0];
+  // 手放鬆時每根手指自然的彎曲（大拇指、食指、中指、無名指、小指）
+  const CURL = [0.45, 0.55, 0.6, 0.68, 0.75];
 
   let H = innerHeight, W = innerWidth, HW = 0, HH = 0;
   let index = 0, offset = 0, busy = false;
   // 手：位置（手掌中心，畫面比例）、每根手指／手掌／手臂離玻璃的距離（0 = 貼上，1 = 很遠）
-  const h = { x: 0.5, y: 0.7, rot: 0, alpha: 0, f: [1, 1, 1, 1, 1], palm: 1, arm: 1, vy: 0, py: 0.7 };
+  const h = { x: 0.5, y: 0.7, rot: 0, alpha: 0, f: [1, 1, 1, 1, 1], c: [...CURL], palm: 1, arm: 1, vy: 0, py: 0.7 };
 
   // ---------- WebGL：每個像素依它離哪根手指近，決定要多糊 ----------
   const canvas = document.createElement("canvas");
@@ -156,18 +158,33 @@
     const vs = `attribute vec2 p; varying vec2 uv; void main(){ uv = vec2(p.x*0.5+0.5, 0.5-p.y*0.5); gl_Position = vec4(p,0.,1.); }`;
     const fs = `precision mediump float;
       varying vec2 uv; uniform sampler2D t0, t1, t2, t3;
-      uniform vec4 seg[5]; uniform float fd[5]; uniform float palmD, armD, motion, alpha;
+      uniform vec4 seg[5]; uniform float fd[5]; uniform float fc[5]; uniform float palmD, armD, motion, alpha;
       uniform vec2 palmC; uniform float wristY;
       float sd(vec2 p, vec4 s){ vec2 pa = p - s.xy, ba = s.zw - s.xy; float k = clamp(dot(pa,ba)/dot(ba,ba), 0., 1.); return length(pa - ba*k); }
       void main(){
         vec2 p = uv * vec2(840., 2257.);
+        // 手指彎曲：畫面上這一點，往指尖方向多取一點原圖 → 手指看起來往指根縮短
+        vec2 q = p;
+        for (int i = 0; i < 5; i++) {
+          vec2 B = seg[i].zw; vec2 ax = seg[i].xy - B; float L = length(ax); vec2 u = ax / L;
+          vec2 rel = p - B; float sa = dot(rel, u); float dp = abs(dot(rel, vec2(-u.y, u.x)));
+          float w = smoothstep(84., 40., dp) * smoothstep(-70., 10., sa);
+          float k = 1. / (1. - 0.5 * fc[i]) - 1.;
+          q += u * max(sa, 0.) * k * w;
+        }
+        vec2 uq = q / vec2(840., 2257.);
         float ws = 0., ds = 0.;
-        for (int i = 0; i < 5; i++) { float w = exp(-sd(p, seg[i]) / 26.); ws += w; ds += w * fd[i]; }
-        float wp = exp(-length((p - palmC) * vec2(1., 0.85)) / 70.); ws += wp; ds += wp * palmD;
-        float wa = smoothstep(wristY - 140., wristY + 240., p.y) * 2. + 1e-4; ws += wa; ds += wa * armD;
+        for (int i = 0; i < 5; i++) {
+          float w = exp(-sd(q, seg[i]) / 26.);
+          vec2 B = seg[i].zw; vec2 ax = seg[i].xy - B; float L = length(ax);
+          float along = clamp(dot(q - B, ax / L) / L, 0., 1.);
+          ws += w; ds += w * clamp(fd[i] + fc[i] * 0.55 * along, 0., 1.);
+        }
+        float wp = exp(-length((q - palmC) * vec2(1., 0.85)) / 70.); ws += wp; ds += wp * palmD;
+        float wa = smoothstep(wristY - 140., wristY + 240., q.y) * 2. + 1e-4; ws += wa; ds += wa * armD;
         float depth = ds / ws;
         float lv = clamp(depth * 3. + motion, 0., 3.);
-        float a0 = texture2D(t0, uv).a, a1 = texture2D(t1, uv).a, a2 = texture2D(t2, uv).a, a3 = texture2D(t3, uv).a;
+        float a0 = texture2D(t0, uq).a, a1 = texture2D(t1, uq).a, a2 = texture2D(t2, uq).a, a3 = texture2D(t3, uq).a;
         float a = lv < 1. ? mix(a0, a1, lv) : lv < 2. ? mix(a1, a2, lv - 1.) : mix(a2, a3, lv - 2.);
         a *= alpha * (0.42 + 0.58 * (1. - depth));
         gl_FragColor = vec4(0., 0., 0., a);
@@ -180,7 +197,7 @@
     const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf);
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
     const loc = gl.getAttribLocation(prog, "p"); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
-    ["seg", "fd", "palmD", "armD", "motion", "alpha", "palmC", "wristY"].forEach((n) => { U[n] = gl.getUniformLocation(prog, n); });
+    ["seg", "fd", "fc", "palmD", "armD", "motion", "alpha", "palmC", "wristY"].forEach((n) => { U[n] = gl.getUniformLocation(prog, n); });
     gl.uniform4fv(U.seg, SEGS.flat()); gl.uniform2fv(U.palmC, PALM); gl.uniform1f(U.wristY, WRIST_Y);
     imgs.forEach((im, i) => {
       gl.activeTexture(gl.TEXTURE0 + i);
@@ -209,7 +226,7 @@
     hand.style.opacity = h.alpha > 0.001 ? 1 : 0;
     if (gl) {
       gl.viewport(0, 0, canvas.width, canvas.height); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
-      gl.uniform1fv(U.fd, h.f); gl.uniform1f(U.palmD, h.palm); gl.uniform1f(U.armD, h.arm);
+      gl.uniform1fv(U.fd, h.f); gl.uniform1fv(U.fc, h.c); gl.uniform1f(U.palmD, h.palm); gl.uniform1f(U.armD, h.arm);
       gl.uniform1f(U.motion, speed * 0.8); gl.uniform1f(U.alpha, h.alpha);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     } else {
@@ -256,6 +273,9 @@
       const i = ORDER[k], st = 480 + k * 140;
       const approachD = lerp(from.f[i], hover, ta);
       h.f[i] = lerp(approachD, 0, sine(seg(ms, st, st + 460)));
+      // 彎曲：靠近時輕輕動著、稍微張開一點；快碰到玻璃時從指根到指尖慢慢伸直、貼平
+      const relaxed = lerp(from.c[i], CURL[i] * 0.8, ta) + Math.sin(ms / 260 + i * 1.3) * 0.05 * (1 - seg(ms, st - 200, st));
+      h.c[i] = lerp(relaxed, 0, sine(seg(ms, st - 180, st + 420)));
     }
     const pa = lerp(from.palm, hover + 0.08, ta);
     h.palm = lerp(pa, 0, sine(seg(ms, 1050, 1480)));
@@ -264,7 +284,7 @@
     // 某根手指剛貼上時輕震一下
     for (let k = 0; k < 5; k++) { const st = 480 + k * 140 + 400; if (ms >= st && !from.buzzed[k]) { from.buzzed[k] = true; buzz(4); } }
   }
-  const snapshot = () => ({ f: [...h.f], palm: h.palm, arm: h.arm, buzzed: [] });
+  const snapshot = () => ({ f: [...h.f], c: [...h.c], palm: h.palm, arm: h.arm, buzzed: [] });
 
   // ---------- 離開：手掌先離開玻璃，手指再一根根離開，同時往推的方向飄走、變糊、變淡 ----------
   function leave(dir, dur = 900) {
@@ -272,7 +292,7 @@
     return animate(dur, (t) => {
       h.palm = lerp(from.palm, 1, sine(seg(t, 0, 0.55)));
       h.arm = lerp(from.arm, 1, sine(seg(t, 0, 0.6)));
-      for (let k = 0; k < 5; k++) { const i = ORDER[4 - k]; h.f[i] = lerp(from.f[i], 1, sine(seg(t, 0.12 + k * 0.07, 0.62 + k * 0.07))); }
+      for (let k = 0; k < 5; k++) { const i = ORDER[4 - k]; const g = sine(seg(t, 0.12 + k * 0.07, 0.62 + k * 0.07)); h.f[i] = lerp(from.f[i], 1, g); h.c[i] = lerp(from.c[i], CURL[i], sine(seg(t, 0.06 + k * 0.07, 0.5 + k * 0.07))); }
       h.y = y0 - dir * 0.2 * (t * t * 0.6 + t * 0.4);
       h.x = x0 + (x0 < 0.5 ? -0.02 : 0.02) * t;
       h.alpha = 1 - sine(seg(t, 0.35, 1));
@@ -284,7 +304,7 @@
     if (busy) return; busy = true;
     if (still) { index = (index + dir + N) % N; draw(); busy = false; return; }
     const x = 0.42 + Math.random() * 0.16, yStart = dir > 0 ? 0.72 : 0.32;
-    Object.assign(h, { x, y: yStart + 0.06, py: yStart + 0.06, rot: x < 0.5 ? -6 : 6, alpha: 0, f: [1, 1, 1, 1, 1], palm: 1, arm: 1 });
+    Object.assign(h, { x, y: yStart + 0.06, py: yStart + 0.06, rot: x < 0.5 ? -6 : 6, alpha: 0, f: [1, 1, 1, 1, 1], c: [...CURL], palm: 1, arm: 1 });
     const from = snapshot();
     const PUSH0 = 1380, PUSH = 1050, LEAVE0 = PUSH0 + PUSH - 120;
     let leaving = null, turned = false;
@@ -311,7 +331,7 @@
     if (still) { drag = { y0: e.clientY, still: true }; return; }
     try { vp.setPointerCapture(e.pointerId); } catch {}
     const x = e.clientX / W, y = e.clientY / H + 0.06;
-    Object.assign(h, { x, y: y + 0.05, py: y + 0.05, rot: x < 0.5 ? -6 : 6, alpha: 0, f: [1, 1, 1, 1, 1], palm: 1, arm: 1 });
+    Object.assign(h, { x, y: y + 0.05, py: y + 0.05, rot: x < 0.5 ? -6 : 6, alpha: 0, f: [1, 1, 1, 1, 1], c: [...CURL], palm: 1, arm: 1 });
     follow = { x, y, rot: 0 };
     const from = snapshot();
     drag = { y0: e.clientY, last: e.clientY, lastT: performance.now(), v: 0 };
