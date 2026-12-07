@@ -2,317 +2,246 @@
 <html lang="zh-Hant" data-theme="tarot">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#040a14">
   <meta name="robots" content="noindex">
-  <title>推開霧面（樣品）· 觀象</title>
+  <title>霧面推頁（樣品）· 觀象</title>
   <link rel="icon" href="icons/icon-192.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC&family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@600;700&display=swap">
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@500;700&family=Cormorant+Garamond:ital,wght@0,500;1,500&display=swap">
   <script src="js/prefs.js"></script>
   <style>
-    .fog-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 0 0 14px; }
-    .fog-tabs button { padding: 10px 6px; border-radius: var(--radius-sm); border: 1px solid var(--line); background: var(--surface); color: var(--muted); font: inherit; font-size: 0.92rem; cursor: pointer; }
-    .fog-tabs button[aria-selected="true"] { color: var(--on-accent); background: var(--gold); border-color: transparent; box-shadow: var(--glow); font-weight: 700; }
-    .fog-note { color: var(--muted); font-size: 0.92rem; margin: 0 0 14px; min-height: 3.2em; }
-
-    /* 底下的結果 */
-    .stage { position: relative; border-radius: var(--radius); overflow: hidden; user-select: none; -webkit-user-select: none; }
-    .stage .card { margin: 0; }
-    .demo-result { text-align: center; padding: 28px 22px 26px; }
-    .demo-result .big { font-family: var(--serif); font-size: 2.6rem; font-weight: 700; margin: 6px 0 2px; letter-spacing: 0.1em; }
-    .demo-result .pos { color: var(--accent); font-weight: 700; letter-spacing: 0.3em; }
-    .demo-result .kw { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin: 12px 0 16px; }
-    .demo-result .kw span { padding: 3px 12px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-size: 0.88rem; }
-    .demo-result p { text-align: left; margin: 0; }
-    .demo-star { width: 74px; height: 74px; margin: 0 auto; border-radius: 50%; display: grid; place-items: center; font-family: var(--serif); font-size: 2rem; color: var(--on-accent); background: var(--gold); box-shadow: var(--glow); }
-
-    /* 共用：霧面玻璃 */
-    .glass { position: absolute; inset: 0; touch-action: none; cursor: grab;
-      -webkit-backdrop-filter: blur(16px) saturate(1.25); backdrop-filter: blur(16px) saturate(1.25);
-      background:
-        radial-gradient(120% 70% at 30% 10%, rgba(200, 245, 255, 0.22), transparent 60%),
-        radial-gradient(90% 60% at 80% 95%, rgba(124, 232, 255, 0.14), transparent 60%),
-        rgba(150, 200, 220, 0.10);
+    /* 霧面推頁：玻璃後面有一隻手，靠近→貼上→往上推（頁面跟著走）→離開 */
+    :root {
+      --bg: #040a14; --ink: #e6f2f7; --muted: #92b2bf; --line: rgba(160, 220, 240, 0.16);
+      --tag-bg: #e6f2f7; --tag-ink: #040a14; --red: #ff8a7a;
+      --hand: #8fd3ea; --hand-blend: screen; --fog: rgba(140, 200, 225, 0.10);
+      --serif: "Cormorant Garamond", "Noto Serif TC", serif; --tc-serif: "Noto Serif TC", serif;
+      --sans: "Noto Sans TC", system-ui, sans-serif;
     }
-    .glass::after { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0.35; mix-blend-mode: overlay;
+    :root.paper {
+      --bg: #f4f3f0; --ink: #141414; --muted: #555; --line: rgba(0, 0, 0, 0.14);
+      --tag-bg: #141414; --tag-ink: #f4f3f0; --red: #c8352b;
+      --hand: #0d0d0d; --hand-blend: multiply; --fog: rgba(255, 255, 255, 0.55);
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); color: var(--ink); font-family: var(--sans); -webkit-tap-highlight-color: transparent; }
+    body { overscroll-behavior: none; transition: background 0.4s; }
+    .bar { position: fixed; z-index: 5; top: 0; left: 0; right: 0; display: flex; justify-content: space-between; align-items: center; padding: 14px 18px; font-size: 0.78rem; letter-spacing: 0.08em; }
+    .bar a { color: inherit; text-decoration: none; }
+    .bar button { font: inherit; color: inherit; background: none; border: 0; padding: 4px 0; cursor: pointer; letter-spacing: inherit; }
+    .viewport { position: fixed; inset: 0; touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab; }
+
+    /* 手（在文字後面、玻璃後面） */
+    .hand { position: absolute; left: 0; top: 0; width: var(--hw); height: calc(var(--hw) * 1.3); pointer-events: none; will-change: transform, opacity; mix-blend-mode: var(--hand-blend); opacity: 0; color: var(--hand); transform-origin: 50% 40%; }
+    .hand svg { position: absolute; left: 0; top: 0; width: 100%; height: auto; overflow: visible; }
+    .hand .near { -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 55%, transparent 92%); mask-image: linear-gradient(to bottom, #000 0%, #000 55%, transparent 92%); }
+    .hand .arm { position: absolute; left: 30%; width: 42%; top: 86%; height: 160%; border-radius: 45% 45% 0 0; background: linear-gradient(to bottom, var(--hand), transparent 85%); filter: blur(22px); }
+
+    /* 頁面（文字在手的前面） */
+    .track { position: absolute; left: 0; right: 0; top: 0; will-change: transform; z-index: 2; }
+    .page { position: relative; height: var(--vh); border-top: 1px solid var(--line); padding: 64px 22px 70px; display: grid; }
+    .page:first-child { border-top-color: transparent; }
+    .fog { position: fixed; inset: 0; z-index: 3; pointer-events: none;
+      background: linear-gradient(to top, var(--fog) 0%, transparent 28%), radial-gradient(120% 60% at 50% 110%, var(--fog), transparent 70%); }
+    .fog::after { content: ""; position: absolute; inset: 0; opacity: 0.05;
       background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
-    .glass-label { position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-50%); text-align: center; pointer-events: none; color: var(--ink); text-shadow: 0 0 12px rgba(4, 10, 20, 0.8); }
-    .glass-label b { display: block; font-family: var(--serif); font-size: 1.25rem; letter-spacing: 0.15em; }
-    .glass-label small { color: var(--ink); opacity: 0.8; }
-    .skip { position: absolute; right: 10px; bottom: 10px; z-index: 5; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line); background: rgba(4, 10, 20, 0.55); color: var(--ink); font: inherit; font-size: 0.8rem; cursor: pointer; }
-    .gone { opacity: 0 !important; pointer-events: none !important; }
 
-    /* 1 抹開 */
-    .wipe { transition: opacity 0.7s var(--ease), transform 0.7s var(--ease); -webkit-mask-size: 100% 100%; mask-size: 100% 100%; }
-    .wipe.gone { transform: scale(1.06); }
+    .meta { font-size: 0.8rem; color: var(--muted); letter-spacing: 0.06em; }
+    .tag { display: inline-block; font-size: 0.66rem; letter-spacing: 0.08em; padding: 2px 6px; background: var(--tag-bg); color: var(--tag-ink); }
+    .tag.red { background: var(--red); color: #fff; }
+    .big { font-family: var(--serif); font-weight: 500; line-height: 0.92; letter-spacing: -0.01em; margin: 0; }
+    .big i { font-style: italic; }
+    .zh-big { font-family: var(--tc-serif); font-weight: 700; letter-spacing: 0.06em; }
+    .copy { font-size: 0.95rem; line-height: 1.75; margin: 0; }
+    .en { font-size: 0.72rem; color: var(--muted); margin-top: 8px; }
+    .stack > * + * { margin-top: 10px; }
+    .page { align-content: space-between; }
+    .p1 .big { font-size: clamp(3.6rem, 19vw, 8rem); text-align: right; }
+    .p2 .big { font-size: clamp(3.4rem, 17vw, 7.5rem); }
+    .p3 .big { font-size: clamp(3rem, 15vw, 7rem); text-align: right; }
+    .p4 .big { font-size: clamp(3.2rem, 16vw, 7rem); }
+    .row { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
 
-    /* 2 推門 */
-    .door { position: absolute; top: 0; bottom: 0; width: 50%; touch-action: none; will-change: transform; }
-    .door.l { left: 0; right: auto; border-right: 1px solid rgba(180, 243, 255, 0.55); }
-    .door.r { right: 0; left: auto; border-left: 1px solid rgba(180, 243, 255, 0.55); }
-    .door.l::before, .door.r::before { content: ""; position: absolute; top: 0; bottom: 0; width: 18px; pointer-events: none; }
-    .door.l::before { right: -1px; background: linear-gradient(90deg, transparent, rgba(124, 232, 255, 0.35)); }
-    .door.r::before { left: -1px; background: linear-gradient(270deg, transparent, rgba(124, 232, 255, 0.35)); }
-    .doors.spring .door { transition: transform 0.55s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.55s; }
-    .doors.fly .door { transition: transform 0.6s var(--ease), opacity 0.6s; opacity: 0; }
-    .doors { position: absolute; inset: 0; touch-action: none; }
-    .doors .glass-label { z-index: 2; }
-    .chev { display: inline-block; color: var(--accent); animation: nudge 1.6s ease-in-out infinite; }
-    .chev.r { animation-direction: reverse; }
-    @keyframes nudge { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(-5px); } }
-
-    /* 3 吹散 */
-    .mist { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: grab; }
-
-    @media (prefers-reduced-motion: reduce) { .chev { animation: none; } }
-    :root[data-elder="1"] .chev { animation: none; }
+    .hint { position: fixed; z-index: 6; left: 0; right: 0; bottom: max(14px, env(safe-area-inset-bottom)); display: flex; justify-content: center; gap: 8px; }
+    .hint button { font: inherit; font-size: 0.8rem; padding: 8px 14px; border-radius: 999px; border: 1px solid var(--line); background: color-mix(in srgb, var(--bg) 70%, transparent); color: var(--ink); cursor: pointer; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+    .counter { position: fixed; z-index: 5; right: 18px; bottom: max(20px, calc(env(safe-area-inset-bottom) + 6px)); font-family: var(--serif); font-size: 0.95rem; color: var(--muted); }
   </style>
 </head>
 <body>
-  <header class="page-head">
-    <span class="seal page-seal" aria-hidden="true">霧</span>
-    <div><h1>推開霧面</h1><p class="subtitle">三種樣品，挑一個你喜歡的</p></div>
-  </header>
-  <main>
-    <div class="fog-tabs" role="tablist">
-      <button type="button" role="tab" data-v="1" aria-selected="true">1 抹開霧氣</button>
-      <button type="button" role="tab" data-v="2">2 往兩邊推開</button>
-      <button type="button" role="tab" data-v="3">3 把霧吹散</button>
+  <div class="bar"><a href="index.html">觀象 / 霧面推頁</a><span>樣品</span><button type="button" id="mode">淺色</button></div>
+  <div class="viewport" id="vp">
+    <div class="hand" id="hand" aria-hidden="true">
+      <div class="arm"></div>
+      <svg class="far" viewBox="0 0 200 260"><path id="shape" fill="currentColor" d="M70 262 C66 238 60 220 52 206 C44 192 30 178 20 162 C12 149 15 136 25 134 C35 132 43 142 51 152 C58 161 63 166 66 164 C64 148 60 120 56 92 C53 70 50 50 52 40 C54 29 67 27 70 38 C73 52 76 80 80 106 C82 112 86 112 87 104 C86 80 84 44 86 22 C87 9 101 8 103 20 C106 40 106 76 106 104 C107 110 111 110 112 104 C114 80 118 50 122 36 C125 25 138 28 137 40 C136 60 130 86 128 108 C129 114 133 114 135 108 C140 92 148 74 154 64 C159 55 171 60 167 71 C162 87 154 110 150 134 C148 160 150 190 146 214 C142 236 138 250 136 262 Z"/></svg>
+      <svg class="near" viewBox="0 0 200 260"><use href="#shape"/></svg>
     </div>
-    <p class="fog-note" id="note"></p>
-    <div class="stage" id="stage">
-      <section class="card demo-result">
-        <div class="demo-star" aria-hidden="true">✦</div>
-        <div class="big">星星</div>
-        <div class="pos">正位</div>
-        <div class="kw"><span>希望</span><span>療癒</span><span>慢慢變好</span></div>
-        <p>最難的那段已經過去了。現在不用急著證明什麼，照自己的步調把日子過好，事情會一點一點好轉。這張牌也在提醒你：對自己誠實，別再勉強配合別人的期待。</p>
+    <div class="track" id="track">
+      <section class="page p1">
+        <div class="stack"><div class="meta">今日一卦　/　06:14</div><div><span class="tag">HEXAGRAM 11</span></div></div>
+        <div class="stack">
+          <h2 class="big">(TAI)</h2>
+          <div class="row" style="justify-content:flex-end"><span class="zh-big" style="font-size:1.6rem">地天泰</span></div>
+          <p class="copy" style="text-align:right">小往大來，吉，亨。<br>上下的氣終於通了，該說的話今天說。</p>
+          <div class="en" style="text-align:right">Heaven below, earth above: things begin to flow.</div>
+        </div>
+      </section>
+      <section class="page p2">
+        <div class="row"><span class="meta">塔羅　/　21:40</span><span class="tag red">UPRIGHT</span></div>
+        <div class="stack">
+          <h2 class="big">THE<br><i>STAR</i></h2>
+          <div><span class="tag">XVII</span></div>
+          <p class="copy">最難的那段已經過去了。<br>照自己的步調走，事情會一點一點好轉。</p>
+          <div class="en">Hope returns quietly, one light at a time.</div>
+        </div>
+        <div class="meta">星星　正位　·　希望　療癒</div>
+      </section>
+      <section class="page p3">
+        <div class="stack"><div class="meta">媽祖靈籤　/　第二十八籤</div><div><span class="tag red">上上</span></div></div>
+        <h2 class="big">LANTERN<br><i>AT DUSK</i></h2>
+        <div class="stack">
+          <p class="copy">一盞燈在暮色裡亮起，<br>等的人在路的那頭，也看見了。</p>
+          <div class="en">The one you wait for has seen the light.</div>
+        </div>
+      </section>
+      <section class="page p4">
+        <div class="row"><span class="meta">農民曆　/　十月廿九</span><span class="tag">TODAY</span></div>
+        <div class="stack">
+          <h2 class="big">(OPEN)</h2>
+          <p class="copy"><span class="tag">宜</span>　祭祀　祈福　出行　訂盟<br><span class="tag red">忌</span>　動土　安葬</p>
+          <div class="en">A day for setting out, not for breaking ground.</div>
+        </div>
+        <div class="meta">往上推，回到第一頁</div>
       </section>
     </div>
-    <p style="text-align:center;margin-top:18px"><button type="button" class="btn" id="again">再試一次</button></p>
-    <p class="hint" style="text-align:center">這只是樣品頁，結果是固定的「星星」。挑好之後我會把它放到塔羅翻牌、求籤和卜卦的結果上；長輩模式和「減少動態」會自動改成直接顯示。</p>
-  </main>
+    <div class="fog"></div>
+  </div>
+  <div class="counter" id="count">01 / 04</div>
+  <div class="hint"><button type="button" id="demo">看示範</button></div>
 <script>
 (() => {
-  const stage = document.getElementById("stage");
-  const note = document.getElementById("note");
-  const NOTES = {
-    1: "用手指在霧面玻璃上來回抹，抹過的地方會變清楚；抹開一半左右，整片霧會散掉。",
-    2: "手指按住往左或往右拖（也可以兩指張開），霧面玻璃從中間分成兩扇往兩邊推開。推不夠會彈回來，推過一半就整個打開。",
-    3: "手指在霧上滑過，霧氣會被推開、慢慢飄走；推散一半以上，剩下的霧一口氣散開。",
+  const root = document.documentElement;
+  const vp = document.getElementById("vp"), track = document.getElementById("track"), hand = document.getElementById("hand");
+  const far = hand.querySelector(".far"), near = hand.querySelector(".near"), arm = hand.querySelector(".arm");
+  const count = document.getElementById("count");
+  const N = track.children.length;
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches || root.dataset.elder === "1";
+  let H = innerHeight, W = innerWidth, HW = 0;
+
+  // 狀態：目前頁、頁面位移、手的位置（畫面比例）與遠近（depth 1 = 很遠很糊，0 = 貼在玻璃上）
+  let index = 0, offset = 0, busy = false;
+  const h = { x: 0.5, y: 0.7, depth: 1, alpha: 0 };
+  function render() {
+    track.style.transform = `translate3d(0, ${-index * H + offset}px, 0)`;
+    const d = h.depth;
+    // (x, y) 是指尖附近的位置；手掌在下面
+    hand.style.transform = `translate3d(${h.x * W - HW / 2}px, ${h.y * H - HW * 0.25}px, 0) scale(${1 + d * 0.22})`;
+    hand.style.opacity = h.alpha.toFixed(3);
+    far.style.filter = `blur(${(5 + d * 34).toFixed(1)}px)`;
+    far.style.opacity = (0.3 + (1 - d) * 0.4).toFixed(3);
+    near.style.filter = `blur(${(1.2 + d * 10).toFixed(1)}px)`;
+    near.style.opacity = Math.pow(1 - d, 2.2).toFixed(3);
+    arm.style.opacity = (0.22 + (1 - d) * 0.38).toFixed(3);
+    count.textContent = `${String(index + 1).padStart(2, "0")} / ${String(N).padStart(2, "0")}`;
+  }
+  const size = () => {
+    H = innerHeight; W = innerWidth; HW = Math.min(W * 0.5, 280);
+    root.style.setProperty("--vh", H + "px"); root.style.setProperty("--hw", HW + "px");
+    render();
   };
+  const ease = { out: (t) => 1 - Math.pow(1 - t, 3), inOut: (t) => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2, in: (t) => t * t };
+  const tween = (dur, fn, e = ease.inOut) => new Promise((done) => {
+    const t0 = performance.now();
+    const step = (now) => { const t = Math.min(1, (now - t0) / dur); fn(e(t)); render(); t < 1 ? requestAnimationFrame(step) : done(); };
+    requestAnimationFrame(step);
+  });
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const buzz = (ms) => { try { navigator.vibrate && navigator.vibrate(ms); } catch {} };
-  let cleanup = null;
-  let current = 1;
 
-  const skipBtn = (done) => {
-    const b = document.createElement("button");
-    b.type = "button"; b.className = "skip"; b.textContent = "直接看";
-    b.addEventListener("click", done);
-    return b;
-  };
-
-  // 1 抹開霧氣：遮罩畫布，手指畫過的地方挖空
-  function wipe() {
-    const g = document.createElement("div");
-    g.className = "glass wipe";
-    g.innerHTML = '<div class="glass-label"><b>用手指抹開</b><small>霧後面是你的牌</small></div>';
-    const label = g.firstChild;
-    const m = document.createElement("canvas");
-    const W = 90, H = Math.round(90 * stage.offsetHeight / stage.offsetWidth);
-    m.width = W; m.height = H;
-    const c = m.getContext("2d");
-    c.fillStyle = "#fff"; c.fillRect(0, 0, W, H);
-    const apply = () => { const u = `url(${m.toDataURL()})`; g.style.webkitMaskImage = u; g.style.maskImage = u; };
-    apply();
-    let down = false, last = null, moves = 0, done = false, pending = false;
-    const finish = () => { if (done) return; done = true; g.classList.add("gone"); buzz(18); skip.remove(); };
-    const toLocal = (e) => { const r = g.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * W, (e.clientY - r.top) / r.height * H]; };
-    const dab = (x, y) => {
-      const R = W * 0.13;
-      const grad = c.createRadialGradient(x, y, 0, x, y, R);
-      grad.addColorStop(0, "rgba(0,0,0,1)"); grad.addColorStop(0.6, "rgba(0,0,0,0.85)"); grad.addColorStop(1, "rgba(0,0,0,0)");
-      c.globalCompositeOperation = "destination-out"; c.fillStyle = grad;
-      c.beginPath(); c.arc(x, y, R, 0, Math.PI * 2); c.fill();
-    };
-    const cleared = () => { const d = c.getImageData(0, 0, W, H).data; let s = 0; for (let i = 3; i < d.length; i += 4) s += d[i]; return 1 - s / (255 * W * H); };
-    g.addEventListener("pointerdown", (e) => { down = true; last = toLocal(e); g.setPointerCapture(e.pointerId); dab(...last); label.style.opacity = 0; schedule(); });
-    g.addEventListener("pointermove", (e) => {
-      if (!down || done) return;
-      const p = toLocal(e);
-      const dist = Math.hypot(p[0] - last[0], p[1] - last[1]);
-      const steps = Math.max(1, Math.ceil(dist / 2));
-      for (let i = 1; i <= steps; i++) dab(last[0] + (p[0] - last[0]) * i / steps, last[1] + (p[1] - last[1]) * i / steps);
-      last = p;
-      if (++moves % 6 === 0) { buzz(4); if (cleared() > 0.5) finish(); }
-      schedule();
-    });
-    const up = () => { down = false; if (!done && cleared() > 0.42) finish(); };
-    g.addEventListener("pointerup", up); g.addEventListener("pointercancel", up);
-    function schedule() { if (pending) return; pending = true; requestAnimationFrame(() => { pending = false; apply(); }); }
-    const skip = skipBtn(finish);
-    stage.append(g, skip);
-    return () => { g.remove(); skip.remove(); };
+  // 一次翻頁的四個階段：靠近、貼合、推移、離面
+  async function approach(x, y) {
+    Object.assign(h, { x, y, depth: 1, alpha: 0 });
+    await tween(560, (t) => { h.depth = lerp(1, 0.2, t); h.alpha = Math.min(1, t * 1.6); }, ease.out);
+  }
+  const press = () => tween(200, (t) => { h.depth = lerp(0.2, 0, t); }, ease.out).then(() => buzz(8));
+  async function push(dir, dur) {
+    const y0 = h.y, from = offset, to = -dir * H;
+    await tween(dur * Math.max(0.35, 1 - Math.abs(from) / H), (t) => { offset = lerp(from, to, t); h.y = y0 + (offset - from) / H; });
+    index = (index + dir + N) % N; offset = 0; render();
+  }
+  async function leave(dy) {
+    const y0 = h.y, d0 = h.depth, a0 = h.alpha;
+    await tween(640, (t) => { h.y = y0 + dy * t; h.depth = lerp(d0, 1, t); h.alpha = lerp(a0, 0, ease.in(t)); }, ease.out);
+  }
+  async function turn(dir) {
+    if (busy) return; busy = true;
+    if (still) { index = (index + dir + N) % N; render(); busy = false; return; }
+    await approach(0.4 + Math.random() * 0.2, dir > 0 ? 0.62 : 0.2);
+    await press();
+    await push(dir, 950);
+    await wait(140);
+    await leave(dir > 0 ? -0.2 : 0.2);
+    busy = false;
   }
 
-  // 2 推門：兩扇霧面玻璃往兩邊推開，推不夠會彈回
-  function doors() {
-    const wrap = document.createElement("div");
-    wrap.className = "doors";
-    wrap.innerHTML = '<div class="glass door l"></div><div class="glass door r"></div><div class="glass-label"><b><span class="chev">‹</span> 往兩邊推開 <span class="chev r">›</span></b><small>手指往旁邊拖，或兩指張開</small></div>';
-    const [L, R, label] = wrap.children;
-    const pts = new Map();
-    let start = 0, open = 0, done = false, passed = false;
-    const width = () => wrap.offsetWidth;
-    const spread = () => {
-      const v = [...pts.values()];
-      if (v.length >= 2) return Math.abs(v[0].x - v[1].x);
-      return v.length ? Math.abs(v[0].x - v[0].x0) * 2 : 0;
-    };
-    const set = (o) => {
-      open = o;
-      const half = o / 2;
-      L.style.transform = `translateX(${-half}px)`; R.style.transform = `translateX(${half}px)`;
-      label.style.opacity = Math.max(0, 1 - o / (width() * 0.25));
-    };
-    const rubber = (d) => { const t = width() * 0.5; return d < t ? d : t + (d - t) * 0.6; };
-    wrap.addEventListener("pointerdown", (e) => {
-      if (done) return;
-      wrap.setPointerCapture(e.pointerId);
-      wrap.classList.remove("spring");
-      pts.set(e.pointerId, { x: e.clientX, x0: e.clientX });
-      start = spread() - open;
-    });
-    wrap.addEventListener("pointermove", (e) => {
-      const p = pts.get(e.pointerId); if (!p || done) return;
-      p.x = e.clientX;
-      const o = rubber(Math.max(0, spread() - start));
-      set(o);
-      const over = o > width() * 0.5;
-      if (over !== passed) { passed = over; buzz(over ? 12 : 4); }
-    });
-    const end = (e) => {
-      if (!pts.has(e.pointerId)) return;
-      pts.delete(e.pointerId);
-      if (pts.size || done) { start = spread() - open; return; }
-      if (open > width() * 0.5) finish();
-      else { wrap.classList.add("spring"); set(0); passed = false; }
-    };
-    function finish() {
-      if (done) return; done = true; buzz(20);
-      wrap.classList.remove("spring"); wrap.classList.add("fly");
-      const w = width();
-      L.style.transform = `translateX(${-w * 0.75}px)`; R.style.transform = `translateX(${w * 0.75}px)`;
-      label.style.opacity = 0;
-      setTimeout(() => { wrap.style.pointerEvents = "none"; }, 50);
-      skip.remove();
+  // 手指：按下＝手從霧後面靠近到手指下；拖動＝貼上玻璃，頁面跟著手走；放開＝推夠就翻頁，不夠就彈回
+  let drag = null;
+  vp.addEventListener("pointerdown", (e) => {
+    if (busy) return;
+    if (still) { drag = { y0: e.clientY, still: true }; return; }
+    vp.setPointerCapture(e.pointerId);
+    drag = { y0: e.clientY, contact: false, t0: performance.now() };
+    Object.assign(h, { x: e.clientX / W, y: e.clientY / H, depth: 1, alpha: 0 });
+    const me = drag;
+    tween(300, (t) => { if (drag === me && !me.contact) { h.depth = lerp(1, 0.2, t); h.alpha = t; } }, ease.out);
+  });
+  vp.addEventListener("pointermove", (e) => {
+    if (!drag || drag.still) return;
+    const dy = e.clientY - drag.y0;
+    h.x = lerp(h.x, e.clientX / W, 0.4);
+    h.y = e.clientY / H;
+    if (!drag.contact && Math.abs(dy) > 6) { drag.contact = true; buzz(8); }
+    if (drag.contact) { h.depth = Math.max(0, h.depth - 0.15); h.alpha = 1; offset = dy; }
+    render();
+  });
+  const release = async (e) => {
+    if (!drag) return;
+    const d = drag; drag = null;
+    if (d.still) { const dy = e.clientY - d.y0; if (Math.abs(dy) > 40) { index = (index + (dy < 0 ? 1 : -1) + N) % N; render(); } return; }
+    const v = (e.clientY - d.y0) / Math.max(1, performance.now() - d.t0);
+    const dir = offset < -H * 0.22 || (v < -0.45 && offset < -30) ? 1 : offset > H * 0.22 || (v > 0.45 && offset > 30) ? -1 : 0;
+    busy = true;
+    if (dir) { await push(dir, 780); await wait(100); await leave(dir > 0 ? -0.18 : 0.18); }
+    else {
+      const from = offset, y0 = h.y;
+      await tween(420, (t) => { offset = lerp(from, 0, t); h.y = y0 - (from / H) * t; }, ease.out);
+      await leave(0.06);
     }
-    wrap.addEventListener("pointerup", end); wrap.addEventListener("pointercancel", end);
-    const skip = skipBtn(finish);
-    stage.append(wrap, skip);
-    return () => { wrap.remove(); skip.remove(); };
-  }
-
-  // 3 吹散：底下一層霧（手指滑過就變薄），上面一團團霧氣被手指推開、飄走；散到一半，剩下的一口氣散開
-  function mist() {
-    const cv = document.createElement("canvas");
-    cv.className = "mist";
-    const label = document.createElement("div");
-    label.className = "glass-label";
-    label.innerHTML = "<b>把霧吹散</b><small>用手指在霧上滑過</small>";
-    const dpr = Math.min(2, window.devicePixelRatio || 1);
-    const W = stage.offsetWidth, H = stage.offsetHeight;
-    cv.width = W * dpr; cv.height = H * dpr;
-    const c = cv.getContext("2d"); c.scale(dpr, dpr);
-    // 一顆霧的圖
-    const sprite = document.createElement("canvas"); sprite.width = sprite.height = 64;
-    const sc = sprite.getContext("2d");
-    const sg = sc.createRadialGradient(32, 32, 0, 32, 32, 32);
-    sg.addColorStop(0, "rgba(220,247,255,0.5)"); sg.addColorStop(0.5, "rgba(170,225,240,0.2)"); sg.addColorStop(1, "rgba(150,210,230,0)");
-    sc.fillStyle = sg; sc.fillRect(0, 0, 64, 64);
-    // 底層霧：低解析度，放大畫上去自然就是柔邊
-    const S = 6, fw = Math.ceil(W / S), fh = Math.ceil(H / S);
-    const fog = document.createElement("canvas"); fog.width = fw; fog.height = fh;
-    const f = fog.getContext("2d");
-    f.fillStyle = "rgba(70,110,128,0.93)"; f.fillRect(0, 0, fw, fh);
-    for (let i = 0; i < fw * fh / 6; i++) { const r = 2 + Math.random() * 6; f.globalAlpha = 0.25 + Math.random() * 0.35; f.drawImage(sprite, Math.random() * fw - r, Math.random() * fh - r, r * 2, r * 2); }
-    f.globalAlpha = 1;
-    const N = Math.round(W * H / 900);
-    const ps = Array.from({ length: N }, () => ({
-      x: Math.random() * W, y: Math.random() * H, vx: 0, vy: 0,
-      r: 22 + Math.random() * 30, a: 0.45 + Math.random() * 0.5, ph: Math.random() * 6.28,
-    }));
-    let ptr = null, done = false, raf = 0, t = 0, burstAt = 0, moves = 0;
-    const cleared = () => { const d = f.getImageData(0, 0, fw, fh).data; let s = 0; for (let i = 3; i < d.length; i += 4) s += d[i]; return 1 - s / (255 * 0.93 * fw * fh); };
-    const finish = () => {
-      if (done) return; done = true; buzz(20); burstAt = t;
-      ps.forEach((p) => { const dx = p.x - W / 2, dy = p.y - H / 2, d = Math.hypot(dx, dy) || 1; p.vx += dx / d * (5 + Math.random() * 6); p.vy += dy / d * (5 + Math.random() * 6); });
-      label.remove(); skip.remove(); cv.style.pointerEvents = "none";
-    };
-    const loc = (e) => { const r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
-    // 沿著手指走過的線段：底層霧變薄、霧團被推開（滑得快也不會漏掉）
-    const pushSeg = (a, b) => {
-      const sx = b.x - a.x, sy = b.y - a.y, len = Math.hypot(sx, sy), len2 = len * len || 1, R = 64;
-      f.globalCompositeOperation = "destination-out";
-      const steps = Math.max(1, Math.ceil(len / 8));
-      for (let i = 0; i <= steps; i++) {
-        const x = (a.x + sx * i / steps) / S, y = (a.y + sy * i / steps) / S, r = 48 / S;
-        const g = f.createRadialGradient(x, y, 0, x, y, r);
-        g.addColorStop(0, "rgba(0,0,0,0.55)"); g.addColorStop(1, "rgba(0,0,0,0)");
-        f.fillStyle = g; f.beginPath(); f.arc(x, y, r, 0, 6.29); f.fill();
-      }
-      f.globalCompositeOperation = "source-over";
-      ps.forEach((p) => {
-        const k = Math.max(0, Math.min(1, ((p.x - a.x) * sx + (p.y - a.y) * sy) / len2));
-        const dx = p.x - (a.x + sx * k), dy = p.y - (a.y + sy * k), d = Math.hypot(dx, dy);
-        if (d < R) { const q = 1 - d / R; p.vx += (dx / (d || 1)) * q * 4 + sx * q * 0.06; p.vy += (dy / (d || 1)) * q * 4 + sy * q * 0.06; p.a *= 1 - q * 0.35; }
-      });
-    };
-    cv.addEventListener("pointerdown", (e) => { cv.setPointerCapture(e.pointerId); ptr = loc(e); pushSeg(ptr, ptr); label.style.opacity = 0; });
-    cv.addEventListener("pointermove", (e) => {
-      if (!ptr || done) return;
-      const n = loc(e); pushSeg(ptr, n); ptr = n;
-      if (++moves % 8 === 0) { buzz(3); if (cleared() > 0.5) finish(); }
-    });
-    const up = () => { ptr = null; if (!done && cleared() > 0.4) finish(); };
-    cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up);
-    const loop = () => {
-      t++;
-      const fade = done ? Math.max(0, 1 - (t - burstAt) / 45) : 1;
-      c.clearRect(0, 0, W, H);
-      c.globalAlpha = fade;
-      c.imageSmoothingEnabled = true;
-      c.drawImage(fog, 0, 0, W, H);
-      ps.forEach((p) => {
-        p.vx += Math.sin(t * 0.01 + p.ph) * 0.015; p.vy += Math.cos(t * 0.013 + p.ph) * 0.015;
-        p.x += p.vx; p.y += p.vy;
-        const damp = done ? 0.97 : 0.9; p.vx *= damp; p.vy *= damp;
-        c.globalAlpha = p.a * fade;
-        c.drawImage(sprite, p.x - p.r, p.y - p.r, p.r * 2, p.r * 2);
-      });
-      c.globalAlpha = 1;
-      if (!done || t - burstAt < 50) raf = requestAnimationFrame(loop);
-      else c.clearRect(0, 0, W, H);
-    };
-    raf = requestAnimationFrame(loop);
-    const skip = skipBtn(finish);
-    stage.append(cv, label, skip);
-    return () => { cancelAnimationFrame(raf); cv.remove(); label.remove(); skip.remove(); };
-  }
-
-  const run = (v) => {
-    if (cleanup) cleanup();
-    current = v;
-    note.textContent = NOTES[v];
-    document.querySelectorAll(".fog-tabs button").forEach((b) => b.setAttribute("aria-selected", String(+b.dataset.v === v)));
-    cleanup = { 1: wipe, 2: doors, 3: mist }[v]();
+    busy = false;
   };
-  document.querySelectorAll(".fog-tabs button").forEach((b) => b.addEventListener("click", () => run(+b.dataset.v)));
-  document.getElementById("again").addEventListener("click", () => run(current));
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => run(1)); else run(1);
+  vp.addEventListener("pointerup", release); vp.addEventListener("pointercancel", release);
+
+  // 滑鼠滾輪、鍵盤也能翻
+  let wheelLock = 0;
+  addEventListener("wheel", (e) => { e.preventDefault(); const now = Date.now(); if (now < wheelLock || Math.abs(e.deltaY) < 8) return; wheelLock = now + 1000; turn(e.deltaY > 0 ? 1 : -1); }, { passive: false });
+  addEventListener("keydown", (e) => {
+    if (["ArrowDown", "PageDown", " "].includes(e.key)) { e.preventDefault(); turn(1); }
+    if (["ArrowUp", "PageUp"].includes(e.key)) { e.preventDefault(); turn(-1); }
+  });
+
+  const stop = (el) => el.addEventListener("pointerdown", (e) => e.stopPropagation());
+  const demo = document.getElementById("demo");
+  stop(demo);
+  demo.addEventListener("click", async () => { if (busy) return; for (let i = 0; i < N; i++) { await turn(1); await wait(700); } });
+  const modeBtn = document.getElementById("mode");
+  stop(modeBtn);
+  const setMode = (paper) => { root.classList.toggle("paper", paper); modeBtn.textContent = paper ? "深色" : "淺色"; };
+  modeBtn.addEventListener("click", () => setMode(!root.classList.contains("paper")));
+  setMode(true); // 預設跟影片一樣的白底，右上角可切深色
+  addEventListener("resize", size);
+  size();
 })();
 </script>
 </body>
