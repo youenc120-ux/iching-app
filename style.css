@@ -1688,3 +1688,23 @@ button.primary { box-shadow: 0 0 16px rgba(124, 232, 255, 0.28); }
 .ask-heard { margin: 14px 2px 4px; font-size: 0.95rem; color: var(--ink); }
 .ask-more { margin: 10px 2px 0; font-size: 0.86rem; color: var(--muted); }
 .ask-more a { color: var(--accent); }
+
+/* 記得問過的事 */
+.asked-before { margin: 10px 0 14px; padding: 10px 14px; border-left: 3px solid var(--accent); border-radius: 8px; background: rgba(124, 232, 255, 0.06); font-size: 0.9rem; color: var(--muted); }
+
+/* 問 AI（自選付費） */
+.ai-card h3 { margin-top: 0; }
+.ai-card .check { display: block; margin: 10px 0; font-size: 0.9rem; }
+.ai-card .ai-setup { display: inline-block; margin-top: 6px; color: var(--accent); }
+.ai-log { display: grid; gap: 10px; margin-top: 12px; }
+.ai-log:empty { display: none; }
+.ai-q { justify-self: end; max-width: 85%; margin: 0; padding: 8px 14px; border-radius: 16px 16px 4px 16px; background: rgba(124, 232, 255, 0.14); }
+.ai-a { margin: 0; white-space: pre-wrap; line-height: 1.85; }
+.ai-a.thinking { color: var(--muted); animation: ai-pulse 1.6s ease-in-out infinite; }
+@keyframes ai-pulse { 50% { opacity: 0.45; } }
+@media (prefers-reduced-motion: reduce) { .ai-a.thinking { animation: none; } }
+:root[data-elder="1"] .ai-a.thinking { animation: none; }
+.ai-ask { display: flex; gap: 8px; margin-top: 12px; }
+.ai-ask input { flex: 1; min-width: 0; }
+.ai-cost { margin-top: 8px; font-size: 0.8rem; }
+#ai input[type="password"] { width: 100%; margin: 8px 0; }

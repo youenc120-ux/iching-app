@@ -263,7 +263,9 @@ function tarotReading(entry) {
 // ── 追問 ── 讀完牌之後可以接著問；需要新牌的就從剩下的牌裡再抽一張
 const FOLLOWUPS = {
   advice: { label: "那我該怎麼做？", position: "建議", draw: true, pattern: /怎麼做|怎麼辦|該如何|要如何|建議|方法/ },
-  mind: { label: "對方現在怎麼想？", position: "對方的想法", draw: true, pattern: /(他|她|對方).*(想|感覺|心|在乎|喜歡)/ },
+  mind: { label: "對方現在怎麼想？", position: "對方的想法", draw: true, pattern: /(他|她|對方).*(想|感覺|心|在乎|喜歡)|^(那|那麼)?(他|她|對方)(呢|那邊呢|怎麼看)/ },
+  // 「那如果我先不說呢」「要是下個月再提」：換一種做法，再抽一張看這條路
+  ifcase: { label: null, position: "換個做法", draw: true, pattern: /^(那|那麼)?(如果|要是|假如|假設|改成)/ },
   outcome: { label: "最後會怎麼樣？", position: "結果", draw: true, pattern: /結果|最後|結局|會怎樣|會怎麼樣/ },
   timing: { label: "多久會有結果？", draw: false, pattern: /多久|什麼時候|何時|幾時|要等/ },
   clarify: { label: "再抽一張補充", position: "補充", draw: true, pattern: /補充|再抽|多抽|看不懂|說清楚/ },
@@ -278,6 +280,13 @@ function followupText(session, type, p) {
   const lines = [`${FOLLOWUPS[type].position}：${cardLabel(p)}`, side.keywords];
   if (type === "advice") {
     lines.push(level >= 4 ? "這張牌支持你主動出手。" : level === 3 ? "這張牌要你先穩住，不急著做大動作。" : "這張牌是警告：先處理它點出的問題，再談往前。");
+    lines.push(side.general);
+    if (field !== "general") lines.push(`放到${topic.name}上：${side[field]}`);
+  } else if (type === "ifcase") {
+    const f = session.followups[session.followups.length - 1];
+    const plan = ((f && f.question) || "").replace(/^(那|那麼)?(如果|要是|假如|假設|改成)/, "").replace(/(的話)?(呢|嗎|會怎樣|會怎麼樣|會比較好嗎)?[？?。！!]*$/, "") || "換個做法";
+    lines[0] = `如果「${plan}」：${cardLabel(p)}`;
+    lines.push(level >= 4 ? "這張牌支持這個做法，比原本的路順，可以考慮。" : level === 3 ? "這個做法和原本差不多，不會更好也不會更糟，看你哪個做起來比較踏實。" : "這張牌不看好這個做法，阻力會更大，原本的方向還比較好。");
     lines.push(side.general);
     if (field !== "general") lines.push(`放到${topic.name}上：${side[field]}`);
   } else if (type === "mind") {
@@ -297,6 +306,7 @@ function followupText(session, type, p) {
 const thread = () => $("#thread");
 let session = null; // 目前這一輪占卜
 let busy = false;
+let aiShownFor = null; // 這一輪已經打開過「問 AI」就不再列出
 
 function scrollToEnd(node) {
   const rect = node.getBoundingClientRect();
@@ -469,6 +479,8 @@ async function startReading(question) {
     : form.type === "choice" && asked.options ? `你在「${asked.options[0]}」和「${asked.options[1]}」之間猶豫`
     : form.bad ? "你擔心的是壞事會不會發生" : FORM_PHRASES[form.type];
   const intro = [heard, topic.key !== "general" ? `這是${topic.name}方面的事` : ""].filter(Boolean).join("，");
+  const prev = similarAsked(question, loadSessions());
+  if (prev) await say(askedBeforeText(prev));
   const def = SPREADS[spread];
   const labels = def.positions.map((_, i) => positionName(session, i));
   await say(`${intro ? intro + "。" : "我聽到了。"}我用「${def.name}」來看，抽 ${labels.length} 張：${labels.join("、")}。\n洗牌的時候，在心裡把問題再想一次。`);
@@ -531,6 +543,7 @@ async function narrate(entry, slots) {
     const lines = [];
     if (reading.mainSuit) lines.push(personalElementNote(mine, TAROT_SUIT_ELEMENT[reading.mainSuit], `這次牌面以${SUIT_NAMES[reading.mainSuit]}為主，`).text);
     lines.push(personalDayNote(mine, new Date(entry.time)));
+    lines.push(personalYearNote(mine, new Date(entry.time)).text);
     await say(`對${mine.name}來說：\n${lines.join("\n")}`);
   }
   const poster = posterButton(() => tarotPoster(entry, reading, [...slots.querySelectorAll("img")]), `觀象-塔羅-${new Date(entry.time).toISOString().slice(0, 10)}.png`);
@@ -544,8 +557,18 @@ function offerFollowups() {
   const list = ["advice", topic === "love" && session.spread !== "mind" ? "mind" : null, "timing", session.spread === "one" ? "outcome" : null, "clarify"]
     .filter((t) => t && !done.has(t))
     .map((t) => [FOLLOWUPS[t].label, (label) => followup(t, label)]);
+  if (typeof aiPanel === "function" && aiShownFor !== session) list.push(["問 AI 深入聊", () => { aiShownFor = session; addRow(aiPanel(() => tarotAiContext(session)), "bot widget"); offerFollowups(); }]);
   list.push(["問新的問題", () => newConversation(true)]);
   chips(list);
+}
+
+// 給「問 AI」的資料：牌陣、每個位置的牌、規則解讀與追問
+function tarotAiContext(s) {
+  const reading = tarotReading(s);
+  const drawn = [`牌陣：${SPREADS[s.spread].name}`, ...s.cards.map((p, i) => `${positionName(s, i)}：${cardLabel(p)}`),
+    ...s.followups.filter((f) => f.card).map((f) => `追問「${f.question}」加抽：${cardLabel(f.card)}`)].join("\n");
+  const text = [...reading.summary, ...reading.perCard.map((c) => `「${c.position}」${cardLabel(c.p)}：${c.text}`), ...reading.overall].join("\n");
+  return { method: "塔羅", question: s.question, drawn, reading: text, time: s.time };
 }
 
 async function followup(type, text) {
@@ -594,7 +617,7 @@ function sendQuestion(text) {
   // 已經讀過牌、問的是追問，就接著這一輪；否則開新的一輪
   if (session && session.cards.length) {
     // 先看「多久」再看「結果」：「多久會有結果」問的是時間
-    const type = ["timing", "mind", "advice", "outcome", "clarify"].find((t) => FOLLOWUPS[t].pattern.test(q) && q.length <= 16);
+    const type = ["ifcase", "timing", "mind", "advice", "outcome", "clarify"].find((t) => FOLLOWUPS[t].pattern.test(q) && q.length <= (t === "ifcase" ? 30 : 18));
     if (type) {
       clearSuggestions();
       return followup(type, q);

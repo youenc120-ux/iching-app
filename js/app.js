@@ -495,7 +495,9 @@ function showReading(reading, isNew = true) {
   const composed = composeReading(entry, result, guide);
   const shareButton = posterButton(() => ichingPoster(entry, result, composed), `觀象-${result.primary.name}卦.png`);
   // 先給答案，再看卦的畫面與解卦依據
-  summary.append(readingSection(composed), sceneSection(entry, result, guide), tips, el("div", "actions summary-actions", [shareButton]));
+  const prev = isNew ? similarAsked(entry.question, loadHistory()) : null;
+  summary.append(...(prev ? [el("p", "asked-before", askedBeforeText(prev))] : []),
+    readingSection(composed), sceneSection(entry, result, guide), tips, el("div", "actions summary-actions", [shareButton]));
   // 對你來說：卦的五行和問事那天，對目前選的人的八字是助力還是阻力
   const mine = typeof personalContext === "function" ? personalContext() : null;
   let mineCard = null;
@@ -507,9 +509,19 @@ function showReading(reading, isNew = true) {
       lines.push(personalElementNote(mine, TRIGRAMS[changedPalace].element, `變卦（事情的結果）${result.changed.fullName}是${changedPalace}宮的卦，`));
     }
     lines.push(personalDayNote(mine, new Date(entry.time)));
+    lines.push(personalYearNote(mine, new Date(entry.time)));
     mineCard = personalCard(mine, lines);
   }
-  container.append(summary, ...(mineCard ? [mineCard] : []), najiaSection(entry, result), reviewSection(entry));
+  const aiCard = typeof aiPanel === "function" ? aiPanel(() => ({
+    method: isMeihua ? "易經（梅花易數）" : "易經（擲錢起卦）",
+    question: entry.question,
+    drawn: [`本卦：${result.primary.fullName}`,
+      result.moving.length ? `動爻：${result.moving.map((i) => lineTitle(i, result.bits[i] === 1)).join("、")}` : "沒有動爻",
+      result.changed ? `變卦：${result.changed.fullName}` : "", `解卦重點：${guide.tip}`].filter(Boolean).join("\n"),
+    reading: composed.sections.map((x) => `${x.title}：${x.text}`).join("\n"),
+    time: entry.time,
+  })) : null;
+  container.append(summary, ...(mineCard ? [mineCard] : []), ...(aiCard ? [aiCard] : []), najiaSection(entry, result), reviewSection(entry));
 
   // 辭文
   container.append(hexTexts(result, "primary", guide, "本卦"));

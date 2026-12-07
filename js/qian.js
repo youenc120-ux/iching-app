@@ -179,8 +179,9 @@ async function confirmStick() {
     say(`聖筊，就是第${qianNumber(state.number)}籤。`);
     actions([["再求一支籤", async () => resetRitual()]]);
     const entry = { question: $("#question").value.trim(), topic, number: state.number, time: Date.now() };
+    const prev = similarAsked(entry.question, loadHistory());
     saveHistory(entry);
-    showQian(entry, true);
+    showQian(entry, true, prev);
   } else {
     say(`聖筊（${state.confirms}／${need}），再擲一次確認。`);
     actions([["擲筊確認", confirmStick, true]]);
@@ -218,7 +219,7 @@ function slip(q) {
   ]);
 }
 
-function showQian(entry, animate) {
+function showQian(entry, animate, prev) {
   const { q, lines, keys } = qianReading(entry);
   const root = $("#result");
   root.replaceChildren();
@@ -227,6 +228,7 @@ function showQian(entry, animate) {
   card.append(
     el("p", "meta", new Date(entry.time).toLocaleString("zh-TW")),
     el("h2", null, entry.question ? `問：${entry.question}` : "求籤"),
+    ...(prev ? [el("p", "asked-before", askedBeforeText(prev))] : []),
     slip(q),
   );
   const tone = LEVELS[q.level];
@@ -247,6 +249,13 @@ function showQian(entry, animate) {
   const poster = posterButton(() => qianPoster(entry, q, lines), `觀象-第${q.num}籤.png`);
   card.append(reading, el("div", "actions summary-actions", [poster]));
   root.append(card);
+  if (typeof aiPanel === "function") root.append(aiPanel(() => ({
+    method: "媽祖靈籤",
+    question: entry.question,
+    drawn: [`第${q.num}籤（${QIAN_GRADES[q.level]}）`, ...Object.entries(q.cats).map(([k, v]) => `${k}：${v}`), `典故：${q.stories.join("、")}`].join("\n"),
+    reading: lines.join("\n"),
+    time: entry.time,
+  })));
   root.scrollIntoView({ behavior: QIAN_CALM ? "auto" : "smooth", block: "start" });
 }
 

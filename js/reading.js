@@ -484,6 +484,38 @@ function composeReading(entry, result, guide) {
 }
 
 // 讓 Node 也能載入做測試；在瀏覽器裡這段不會執行
+// ── 記得問過的事 ── 30 天內問過差不多的問題，就提一下上次的事（同一件事短時間重問，傳統上以第一次為準）
+function askBigrams(text) {
+  const s = text.replace(/[\s，,。？?！!、「」]/g, "").replace(/^(請問|我想問|想問|問一下)/, "");
+  const set = new Set();
+  for (let i = 0; i < s.length - 1; i++) set.add(s.slice(i, i + 2));
+  return set;
+}
+function similarAsked(question, list, now = Date.now()) {
+  if (!question || !Array.isArray(list)) return null;
+  const a = askBigrams(question);
+  const pa = parseQuestion(question);
+  let best = null;
+  for (const e of list) {
+    if (!e || !e.question || !e.time || now - e.time > 30 * 864e5 || now - e.time < 60e3) continue;
+    const pb = parseQuestion(e.question);
+    if (pa.topic.key !== pb.topic.key) continue;
+    const b = askBigrams(e.question);
+    let common = 0;
+    a.forEach((x) => { if (b.has(x)) common++; });
+    const score = common / Math.max(1, Math.min(a.size, b.size));
+    const sameSubject = pa.subject && pa.subject === pb.subject;
+    if ((score >= 0.6 || sameSubject) && (!best || e.time > best.time)) best = e;
+  }
+  return best;
+}
+function askedBeforeText(prev, now = Date.now()) {
+  const d = Math.floor((now - prev.time) / 864e5);
+  const when = d <= 0 ? "今天稍早" : d === 1 ? "昨天" : ` ${d} 天前`;
+  const acc = prev.accuracy === "yes" ? "，你後來回報「準」" : prev.accuracy === "no" ? "，你後來回報「不準」" : "";
+  return `你${when}也問過「${prev.question}」${acc}。同一件事短時間內重問，傳統上以第一次為準；這次的結果可以當作補充，或看看事情有沒有變化。`;
+}
+
 if (typeof module !== "undefined") {
-  module.exports = { RATINGS, ratingOf, detectTopic, detectForm, questionSubject, parseQuestion, directAnswer, composeReading };
+  module.exports = { RATINGS, ratingOf, detectTopic, detectForm, questionSubject, parseQuestion, directAnswer, composeReading, similarAsked, askedBeforeText };
 }
