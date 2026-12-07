@@ -8,6 +8,8 @@
   <title>霧面推頁（樣品）· 觀象</title>
   <link rel="icon" href="icons/icon-192.png">
   <link rel="preload" as="image" href="images/hand-0.webp">
+  <link rel="preload" as="image" href="images/hand-1.webp">
+  <link rel="preload" as="image" href="images/hand-2.webp">
   <link rel="preload" as="image" href="images/hand-3.webp">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -38,8 +40,9 @@
     .viewport { position: fixed; inset: 0; touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab; }
 
     /* 手（在文字後面、玻璃後面） */
-    .hand { position: absolute; left: 0; top: 0; width: var(--hw); aspect-ratio: 840 / 2257; pointer-events: none; opacity: 0; will-change: transform, opacity; transform-origin: 54.5% 26.5%; mix-blend-mode: var(--hand-blend); filter: var(--hand-filter); }
-    .hand img { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; will-change: opacity; }
+    .hand { position: absolute; left: 0; top: 0; width: var(--hw); aspect-ratio: 840 / 2257; pointer-events: none; opacity: 0; will-change: transform; transform-origin: 54.5% 26.5%; mix-blend-mode: var(--hand-blend); filter: var(--hand-filter); }
+    .hand img, .hand canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+    .hand img { opacity: 0; will-change: opacity; }
     /* 霧面玻璃本身：一層很淡的乳白＋顆粒，手在它後面，字在它前面 */
     .glass { position: absolute; inset: 0; z-index: 1; pointer-events: none; background: var(--glass); }
     .glass::after { content: ""; position: absolute; inset: 0; opacity: 0.07; mix-blend-mode: overlay;
@@ -128,111 +131,223 @@
 (() => {
   const root = document.documentElement;
   const vp = document.getElementById("vp"), track = document.getElementById("track"), hand = document.getElementById("hand");
-  const layers = [...hand.querySelectorAll("img")];
+  const imgs = [...hand.querySelectorAll("img")];
   const count = document.getElementById("count");
   const N = track.children.length;
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches || root.dataset.elder === "1";
-  let H = innerHeight, W = innerWidth, HW = 0, HH = 0, prevY = 0;
+  // 手的照片（840×2257）上各部位的位置：五根手指（指尖→指根）、掌心、手腕
+  const IMG = [840, 2257];
+  const SEGS = [[188, 457, 312, 603], [357, 228, 377, 447], [466, 189, 463, 447], [544, 236, 520, 457], [632, 338, 578, 494]];
+  const PALM = [463, 613], WRIST_Y = 790, ANCHOR = [458 / 840, 597 / 2257];
+  // 貼上去的順序：中指、無名指、食指、小指、大拇指
+  const ORDER = [2, 3, 1, 4, 0];
 
-  // 狀態：目前頁、頁面位移、手的位置（畫面比例）與遠近（depth 1 = 很遠很糊，0 = 貼在玻璃上）
+  let H = innerHeight, W = innerWidth, HW = 0, HH = 0;
   let index = 0, offset = 0, busy = false;
-  const h = { x: 0.5, y: 0.7, depth: 1, alpha: 0, rot: 0, vy: 0 };
-  function render() {
-    track.style.transform = `translate3d(0, ${-index * H + offset}px, 0)`;
-    // 速度：移動快時手被拉長、變糊（動態模糊）
-    h.vy = h.vy * 0.6 + (h.y - prevY) * H * 0.4; prevY = h.y;
-    const speed = Math.min(1, Math.abs(h.vy) / 40);
-    const d = h.depth;
-    // 遠近 → 四張模糊程度不同的照片交叉淡入淡出（0 = 貼在玻璃上，3 = 很遠）
-    const lv = Math.min(3, d * 3 + speed * 0.9);
-    layers.forEach((im, i) => { im.style.opacity = Math.max(0, 1 - Math.abs(lv - i)).toFixed(3); });
-    const s = 1 + d * 0.3;
-    // (x, y) 是手掌中心
-    hand.style.transform = `translate3d(${(h.x * W - HW * 0.545).toFixed(1)}px, ${(h.y * H - HH * 0.2645).toFixed(1)}px, 0) rotate(${h.rot.toFixed(2)}deg) scale(${s.toFixed(3)}, ${(s * (1 + speed * 0.28)).toFixed(3)})`;
-    hand.style.opacity = (h.alpha * (0.38 + (1 - d) * 0.6)).toFixed(3);
+  // 手：位置（手掌中心，畫面比例）、每根手指／手掌／手臂離玻璃的距離（0 = 貼上，1 = 很遠）
+  const h = { x: 0.5, y: 0.7, rot: 0, alpha: 0, f: [1, 1, 1, 1, 1], palm: 1, arm: 1, vy: 0, py: 0.7 };
+
+  // ---------- WebGL：每個像素依它離哪根手指近，決定要多糊 ----------
+  const canvas = document.createElement("canvas");
+  let gl = null, U = {};
+  function initGL() {
+    gl = canvas.getContext("webgl", { premultipliedAlpha: true, alpha: true, antialias: false, preserveDrawingBuffer: /[?&]test/.test(location.search) });
+    if (!gl) return false;
+    const vs = `attribute vec2 p; varying vec2 uv; void main(){ uv = vec2(p.x*0.5+0.5, 0.5-p.y*0.5); gl_Position = vec4(p,0.,1.); }`;
+    const fs = `precision mediump float;
+      varying vec2 uv; uniform sampler2D t0, t1, t2, t3;
+      uniform vec4 seg[5]; uniform float fd[5]; uniform float palmD, armD, motion, alpha;
+      uniform vec2 palmC; uniform float wristY;
+      float sd(vec2 p, vec4 s){ vec2 pa = p - s.xy, ba = s.zw - s.xy; float k = clamp(dot(pa,ba)/dot(ba,ba), 0., 1.); return length(pa - ba*k); }
+      void main(){
+        vec2 p = uv * vec2(840., 2257.);
+        float ws = 0., ds = 0.;
+        for (int i = 0; i < 5; i++) { float w = exp(-sd(p, seg[i]) / 26.); ws += w; ds += w * fd[i]; }
+        float wp = exp(-length((p - palmC) * vec2(1., 0.85)) / 70.); ws += wp; ds += wp * palmD;
+        float wa = smoothstep(wristY - 140., wristY + 240., p.y) * 2. + 1e-4; ws += wa; ds += wa * armD;
+        float depth = ds / ws;
+        float lv = clamp(depth * 3. + motion, 0., 3.);
+        float a0 = texture2D(t0, uv).a, a1 = texture2D(t1, uv).a, a2 = texture2D(t2, uv).a, a3 = texture2D(t3, uv).a;
+        float a = lv < 1. ? mix(a0, a1, lv) : lv < 2. ? mix(a1, a2, lv - 1.) : mix(a2, a3, lv - 2.);
+        a *= alpha * (0.42 + 0.58 * (1. - depth));
+        gl_FragColor = vec4(0., 0., 0., a);
+      }`;
+    const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; };
+    const prog = gl.createProgram();
+    gl.attachShader(prog, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(prog);
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
+    gl.useProgram(prog);
+    const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+    const loc = gl.getAttribLocation(prog, "p"); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+    ["seg", "fd", "palmD", "armD", "motion", "alpha", "palmC", "wristY"].forEach((n) => { U[n] = gl.getUniformLocation(prog, n); });
+    gl.uniform4fv(U.seg, SEGS.flat()); gl.uniform2fv(U.palmC, PALM); gl.uniform1f(U.wristY, WRIST_Y);
+    imgs.forEach((im, i) => {
+      gl.activeTexture(gl.TEXTURE0 + i);
+      const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, im);
+      gl.uniform1i(gl.getUniformLocation(prog, "t" + i), i);
+    });
+    gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    hand.append(canvas); imgs.forEach((im) => { im.style.display = "none"; });
+    return true;
+  }
+  const loaded = Promise.all(imgs.map((im) => im.complete ? Promise.resolve() : new Promise((r) => { im.onload = r; im.onerror = r; })));
+  loaded.then(() => { try { if (/[?&]gl=0/.test(location.search) || !initGL()) gl = null; } catch (e) { console.warn(e); gl = null; } size(); });
+
+  // ---------- 畫面 ----------
+  const avgDepth = () => (h.f.reduce((a, b) => a + b, 0) / 5) * 0.55 + h.palm * 0.45;
+  function draw() {
+    track.style.transform = `translate3d(0, ${(-index * H + offset).toFixed(2)}px, 0)`;
+    h.vy = h.vy * 0.7 + (h.y - h.py) * H * 0.3; h.py = h.y;
+    const speed = Math.min(1, Math.abs(h.vy) / 36);
+    const d = avgDepth();
+    const s = 1 + d * 0.28;
+    hand.style.transform = `translate3d(${(h.x * W - HW * ANCHOR[0]).toFixed(1)}px, ${(h.y * H - HH * ANCHOR[1]).toFixed(1)}px, 0) rotate(${h.rot.toFixed(2)}deg) scale(${s.toFixed(4)}, ${(s * (1 + speed * 0.22)).toFixed(4)})`;
+    hand.style.opacity = h.alpha > 0.001 ? 1 : 0;
+    if (gl) {
+      gl.viewport(0, 0, canvas.width, canvas.height); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+      gl.uniform1fv(U.fd, h.f); gl.uniform1f(U.palmD, h.palm); gl.uniform1f(U.armD, h.arm);
+      gl.uniform1f(U.motion, speed * 0.8); gl.uniform1f(U.alpha, h.alpha);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    } else {
+      // 沒有 WebGL：整隻手用平均距離
+      const lv = Math.min(3, d * 3 + speed * 0.8);
+      imgs.forEach((im, i) => { im.style.opacity = (Math.max(0, 1 - Math.abs(lv - i)) * h.alpha * (0.42 + 0.58 * (1 - d))).toFixed(3); });
+    }
     count.textContent = `${String(index + 1).padStart(2, "0")} / ${String(N).padStart(2, "0")}`;
   }
+  // 每一格畫面：跑完所有進行中的動畫，再畫一次
+  const anims = new Set();
+  let looping = false, follow = null;
+  function frame(now) {
+    anims.forEach((a) => { const t = Math.min(1, (now - a.t0) / a.dur); a.fn(t, now - a.t0); if (t >= 1) { anims.delete(a); a.done(); } });
+    if (follow) { h.x += (follow.x - h.x) * 0.22; h.y += (follow.y - h.y) * 0.32; h.rot += (follow.rot - h.rot) * 0.1; }
+    draw();
+    if (anims.size || follow) requestAnimationFrame(frame); else looping = false;
+  }
+  const kick = () => { if (!looping) { looping = true; requestAnimationFrame(frame); } };
+  const animate = (dur, fn) => new Promise((done) => { anims.add({ t0: performance.now(), dur, fn, done }); kick(); });
   const size = () => {
-    H = innerHeight; W = innerWidth; HW = Math.min(W * 0.79, 430); HH = HW * 2257 / 840;
+    H = innerHeight; W = innerWidth; HW = Math.min(W * 0.79, 430); HH = HW * IMG[1] / IMG[0];
     root.style.setProperty("--vh", H + "px"); root.style.setProperty("--hw", HW + "px");
-    render();
+    const dpr = Math.min(1.5, devicePixelRatio || 1);
+    canvas.width = Math.round(Math.min(IMG[0], HW * dpr)); canvas.height = Math.round(canvas.width * IMG[1] / IMG[0]);
+    draw();
   };
-  const ease = { out: (t) => 1 - Math.pow(1 - t, 3), inOut: (t) => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2, in: (t) => t * t };
-  const tween = (dur, fn, e = ease.inOut) => new Promise((done) => {
-    const t0 = performance.now();
-    const step = (now) => { const t = Math.min(1, (now - t0) / dur); fn(e(t)); render(); t < 1 ? requestAnimationFrame(step) : done(); };
-    requestAnimationFrame(step);
-  });
+
+  const clamp01 = (t) => Math.max(0, Math.min(1, t));
+  const seg = (t, a, b) => clamp01((t - a) / (b - a));
+  const sine = (t) => 0.5 - Math.cos(Math.PI * t) / 2;
+  const out3 = (t) => 1 - Math.pow(1 - t, 3);
+  const inOut3 = (t) => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
   const lerp = (a, b, t) => a + (b - a) * t;
-  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const buzz = (ms) => { try { navigator.vibrate && navigator.vibrate(ms); } catch {} };
 
-  // 一次翻頁的四個階段：靠近、貼合、推移、離面
-  async function approach(x, y) {
-    Object.assign(h, { x, y: y + 0.05, depth: 1, alpha: 0, rot: x < 0.5 ? -7 : 7 }); prevY = h.y;
-    await tween(820, (t) => { h.depth = lerp(1, 0.22, t); h.alpha = Math.min(1, t * 1.4); h.y = y + 0.05 * (1 - t); h.rot = lerp(x < 0.5 ? -7 : 7, 0, t); }, ease.out);
+  // ---------- 貼上：從遠處靠近，手指一根一根貼上，最後整個手掌 ----------
+  // 以毫秒計：靠近 0–800，手指 480 起每 140ms 一根、各 460ms，手掌 1050–1480
+  const CONTACT = 1500;
+  function contactAt(ms, from) {
+    const ta = out3(seg(ms, 0, 800));
+    const hover = 0.42;
+    for (let k = 0; k < 5; k++) {
+      const i = ORDER[k], st = 480 + k * 140;
+      const approachD = lerp(from.f[i], hover, ta);
+      h.f[i] = lerp(approachD, 0, sine(seg(ms, st, st + 460)));
+    }
+    const pa = lerp(from.palm, hover + 0.08, ta);
+    h.palm = lerp(pa, 0, sine(seg(ms, 1050, 1480)));
+    h.arm = lerp(lerp(from.arm, 0.62, ta), 0.38, sine(seg(ms, 1050, 1500)));
+    h.alpha = Math.max(h.alpha, out3(seg(ms, 0, 520)));
+    // 某根手指剛貼上時輕震一下
+    for (let k = 0; k < 5; k++) { const st = 480 + k * 140 + 400; if (ms >= st && !from.buzzed[k]) { from.buzzed[k] = true; buzz(4); } }
   }
-  const press = () => tween(260, (t) => { h.depth = lerp(0.22, 0, t); }, ease.out).then(() => buzz(8));
-  async function push(dir, dur) {
-    const y0 = h.y, from = offset, to = -dir * H;
-    await tween(dur * Math.max(0.35, 1 - Math.abs(from) / H), (t) => { offset = lerp(from, to, t); h.y = y0 + (offset - from) / H; });
-    index = (index + dir + N) % N; offset = 0; render();
+  const snapshot = () => ({ f: [...h.f], palm: h.palm, arm: h.arm, buzzed: [] });
+
+  // ---------- 離開：手掌先離開玻璃，手指再一根根離開，同時往推的方向飄走、變糊、變淡 ----------
+  function leave(dir, dur = 900) {
+    const from = snapshot(), y0 = h.y, x0 = h.x;
+    return animate(dur, (t) => {
+      h.palm = lerp(from.palm, 1, sine(seg(t, 0, 0.55)));
+      h.arm = lerp(from.arm, 1, sine(seg(t, 0, 0.6)));
+      for (let k = 0; k < 5; k++) { const i = ORDER[4 - k]; h.f[i] = lerp(from.f[i], 1, sine(seg(t, 0.12 + k * 0.07, 0.62 + k * 0.07))); }
+      h.y = y0 - dir * 0.2 * (t * t * 0.6 + t * 0.4);
+      h.x = x0 + (x0 < 0.5 ? -0.02 : 0.02) * t;
+      h.alpha = 1 - sine(seg(t, 0.35, 1));
+    });
   }
-  async function leave(dy) {
-    const y0 = h.y, d0 = h.depth, a0 = h.alpha;
-    await tween(700, (t) => { h.y = y0 + dy * t; h.depth = lerp(d0, 1, t); h.alpha = lerp(a0, 0, ease.in(t)); }, ease.out);
-  }
+
+  // ---------- 自動翻一頁（看示範、鍵盤、滾輪）----------
   async function turn(dir) {
     if (busy) return; busy = true;
-    if (still) { index = (index + dir + N) % N; render(); busy = false; return; }
-    await approach(0.42 + Math.random() * 0.16, dir > 0 ? 0.74 : 0.3);
-    await press();
-    await push(dir, 950);
-    await wait(60);
-    await leave(dir > 0 ? -0.22 : 0.22);
+    if (still) { index = (index + dir + N) % N; draw(); busy = false; return; }
+    const x = 0.42 + Math.random() * 0.16, yStart = dir > 0 ? 0.72 : 0.32;
+    Object.assign(h, { x, y: yStart + 0.06, py: yStart + 0.06, rot: x < 0.5 ? -6 : 6, alpha: 0, f: [1, 1, 1, 1, 1], palm: 1, arm: 1 });
+    const from = snapshot();
+    const PUSH0 = 1380, PUSH = 1050, LEAVE0 = PUSH0 + PUSH - 120;
+    let leaving = null, turned = false;
+    await animate(LEAVE0, (t, ms) => {
+      contactAt(ms, from);
+      const ta = out3(seg(ms, 0, 800));
+      h.rot = lerp(x < 0.5 ? -6 : 6, 0, ta);
+      // 推：頁面和手一起走（開始時慢、中間快、結尾慢慢停住）
+      const p = inOut3(seg(ms, PUSH0, PUSH0 + PUSH));
+      offset = -dir * H * p;
+      h.y = yStart + 0.06 * (1 - ta) - dir * p * 0.62;
+    });
+    leaving = leave(dir);
+    await animate(120, (t) => { const p = inOut3(seg(LEAVE0 + t * 120, PUSH0, PUSH0 + PUSH)); offset = -dir * H * p; });
+    index = (index + dir + N) % N; offset = 0; turned = true; draw();
+    await leaving;
     busy = false;
   }
 
-  // 手指：按下＝手從霧後面靠近到手指下；拖動＝貼上玻璃，頁面跟著手走；放開＝推夠就翻頁，不夠就彈回
+  // ---------- 手指拖：按下手就靠過來、手指一根根貼上；拖動頁面跟著走；放開推夠就翻頁 ----------
   let drag = null;
   vp.addEventListener("pointerdown", (e) => {
     if (busy) return;
     if (still) { drag = { y0: e.clientY, still: true }; return; }
-    vp.setPointerCapture(e.pointerId);
-    drag = { y0: e.clientY, contact: false, t0: performance.now() };
-    Object.assign(h, { x: e.clientX / W, y: e.clientY / H + 0.05, depth: 1, alpha: 0, rot: 0 }); prevY = h.y;
+    try { vp.setPointerCapture(e.pointerId); } catch {}
+    const x = e.clientX / W, y = e.clientY / H + 0.06;
+    Object.assign(h, { x, y: y + 0.05, py: y + 0.05, rot: x < 0.5 ? -6 : 6, alpha: 0, f: [1, 1, 1, 1, 1], palm: 1, arm: 1 });
+    follow = { x, y, rot: 0 };
+    const from = snapshot();
+    drag = { y0: e.clientY, last: e.clientY, lastT: performance.now(), v: 0 };
     const me = drag;
-    tween(300, (t) => { if (drag === me && !me.contact) { h.depth = lerp(1, 0.2, t); h.alpha = t; } }, ease.out);
+    animate(CONTACT, (t, ms) => { if (drag === me) contactAt(ms, from); });
   });
   vp.addEventListener("pointermove", (e) => {
     if (!drag || drag.still) return;
-    const dy = e.clientY - drag.y0;
-    h.x = lerp(h.x, e.clientX / W, 0.4);
-    h.y = e.clientY / H + 0.05;
-    if (!drag.contact && Math.abs(dy) > 6) { drag.contact = true; buzz(8); }
-    if (drag.contact) { h.depth = Math.max(0, h.depth - 0.15); h.alpha = 1; offset = dy; }
-    render();
+    const now = performance.now();
+    drag.v = drag.v * 0.6 + ((e.clientY - drag.last) / Math.max(1, now - drag.lastT)) * 0.4;
+    drag.last = e.clientY; drag.lastT = now;
+    offset = e.clientY - drag.y0;
+    follow.x = e.clientX / W; follow.y = e.clientY / H + 0.06;
+    kick();
   });
   const release = async (e) => {
     if (!drag) return;
     const d = drag; drag = null;
-    if (d.still) { const dy = e.clientY - d.y0; if (Math.abs(dy) > 40) { index = (index + (dy < 0 ? 1 : -1) + N) % N; render(); } return; }
-    const v = (e.clientY - d.y0) / Math.max(1, performance.now() - d.t0);
-    const dir = offset < -H * 0.22 || (v < -0.45 && offset < -30) ? 1 : offset > H * 0.22 || (v > 0.45 && offset > 30) ? -1 : 0;
-    busy = true;
-    if (dir) { await push(dir, 780); await wait(100); await leave(dir > 0 ? -0.18 : 0.18); }
-    else {
-      const from = offset, y0 = h.y;
-      await tween(420, (t) => { offset = lerp(from, 0, t); h.y = y0 - (from / H) * t; }, ease.out);
-      await leave(0.06);
-    }
+    if (d.still) { const dy = e.clientY - d.y0; if (Math.abs(dy) > 40) { index = (index + (dy < 0 ? 1 : -1) + N) % N; draw(); } return; }
+    busy = true; follow = null;
+    const dir = offset < -H * 0.2 || (d.v < -0.45 && offset < -30) ? 1 : offset > H * 0.2 || (d.v > 0.45 && offset > 30) ? -1 : 0;
+    const from = offset, target = -dir * H, y0 = h.y;
+    // 接著手指放開時的速度繼續滑，再慢慢停住
+    const dist = Math.abs(target - from);
+    const dur = Math.max(320, Math.min(900, dist / Math.max(0.6, Math.abs(d.v)) * 1.6));
+    const leaving = (async () => { await new Promise((r) => setTimeout(r, dur * 0.55)); await leave(dir || (from < 0 ? 1 : -1) * -0.3, 820); })();
+    await animate(dur, (t) => { const p = out3(t); offset = lerp(from, target, p); h.y = y0 + (offset - from) / H; });
+    if (dir) { index = (index + dir + N) % N; offset = 0; draw(); }
+    await leaving;
     busy = false;
   };
   vp.addEventListener("pointerup", release); vp.addEventListener("pointercancel", release);
 
-  // 滑鼠滾輪、鍵盤也能翻
+  // 滑鼠滾輪、鍵盤
   let wheelLock = 0;
-  addEventListener("wheel", (e) => { e.preventDefault(); const now = Date.now(); if (now < wheelLock || Math.abs(e.deltaY) < 8) return; wheelLock = now + 1000; turn(e.deltaY > 0 ? 1 : -1); }, { passive: false });
+  addEventListener("wheel", (e) => { e.preventDefault(); const now = Date.now(); if (now < wheelLock || Math.abs(e.deltaY) < 8) return; wheelLock = now + 2600; turn(e.deltaY > 0 ? 1 : -1); }, { passive: false });
   addEventListener("keydown", (e) => {
     if (["ArrowDown", "PageDown", " "].includes(e.key)) { e.preventDefault(); turn(1); }
     if (["ArrowUp", "PageUp"].includes(e.key)) { e.preventDefault(); turn(-1); }
@@ -241,7 +356,7 @@
   const stop = (el) => el.addEventListener("pointerdown", (e) => e.stopPropagation());
   const demo = document.getElementById("demo");
   stop(demo);
-  demo.addEventListener("click", async () => { if (busy) return; for (let i = 0; i < N; i++) { await turn(1); await wait(700); } });
+  demo.addEventListener("click", async () => { if (busy) return; for (let i = 0; i < N; i++) { await turn(1); await new Promise((r) => setTimeout(r, 500)); } });
   const modeBtn = document.getElementById("mode");
   stop(modeBtn);
   const setMode = (paper) => { root.classList.toggle("paper", paper); modeBtn.textContent = paper ? "深色" : "淺色"; };
@@ -249,6 +364,7 @@
   setMode(true); // 預設跟影片一樣的白底，右上角可切深色
   addEventListener("resize", size);
   size();
+  if (/[?&]test/.test(location.search)) window.__fog = { h, draw, canvas, contactAt, snapshot }; // 測試用（逐格檢查）
 })();
 </script>
 </body>
