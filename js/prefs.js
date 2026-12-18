@@ -23,7 +23,7 @@ const quietTransition = (event) => {
 addEventListener("pagereveal", quietTransition);
 addEventListener("pageswap", quietTransition);
 
-// 「全部功能」選單：右上角的按鈕打開，分成問一件事、看自己的命、挑日子、其他四組
+// 「全部功能」選單：右上角的按鈕打開，分成奇門遁甲、其他占卜、看自己的命、挑日子、其他五組
 (() => {
   const toggle = (open) => {
     const btn = document.querySelector(".menu-btn");

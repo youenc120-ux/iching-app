@@ -1515,6 +1515,56 @@ input[type="datetime-local"] { color-scheme: dark; }
 .qm-where { position: absolute; left: 8px; bottom: 5px; color: var(--muted); font-size: 0.72rem; }
 .qm-cell.center .qm-where { position: static; }
 @media (max-width: 400px) { .qm-cell { font-size: 0.78rem; padding: 6px 5px 20px; min-height: 96px; } .qm-stem { font-size: 0.98rem; } }
+button.qm-cell { width: 100%; min-width: 0; text-align: left; color: inherit; cursor: pointer; }
+button.qm-cell:hover { border-color: color-mix(in srgb, var(--accent) 55%, transparent); }
+button.qm-cell:active { transform: scale(0.98); }
+button.qm-cell.use { border: 2px solid var(--accent); }
+.qm-state { margin-left: 2px; font-size: 0.68rem; font-weight: 400; color: var(--muted); }
+.qm-hidden { position: absolute; right: 8px; bottom: 5px; color: var(--muted); font-size: 0.7rem; font-family: var(--serif); }
+.qm-board.fei .qm-cell.center { min-height: 0; }
+/* 流派切換（分段按鈕） */
+.qm-method { display: grid; gap: 8px; margin: 4px 0 0; }
+.seg-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.seg-label { min-width: 3em; color: var(--muted); font-size: 0.88rem; }
+.seg { display: inline-flex; gap: 3px; padding: 3px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 999px; }
+.seg button { padding: 6px 14px; min-height: 38px; border: 0; border-radius: 999px; background: transparent; color: var(--muted); font-size: 0.9rem; }
+.seg button[aria-pressed="true"] { background: var(--gold); color: var(--on-seal); font-weight: 700; }
+/* 盤頭 */
+.qm-head { display: grid; gap: 2px; margin: 0 0 6px; }
+.qm-head b { font-family: var(--serif); font-size: 1.12rem; letter-spacing: 0.04em; }
+.qm-head span { color: var(--muted); font-size: 0.86rem; }
+.qm-nav { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin: 6px 0 2px; }
+.qm-nav button { padding: 8px 14px; }
+.qm-nav input { flex: 1 1 200px; min-height: 44px; }
+/* 點一宮的詳解 */
+.qm-sheet { width: min(520px, calc(100vw - 24px)); }
+.qm-sheet h3 { margin-bottom: 4px; }
+.qm-sheet-verdict { text-align: center; margin: 4px 0 10px; color: var(--muted); }
+.qm-sheet-row { padding: 10px 0; border-top: 1px solid var(--line); }
+.qm-sheet-row h4 { margin: 0 0 4px; font-size: 0.95rem; color: var(--accent); }
+.qm-sheet-row p { margin: 3px 0; line-height: 1.75; }
+.qm-sheet-row .tone { margin-right: 6px; }
+.qm-sheet .actions { justify-content: center; margin-top: 12px; }
+/* 擇時清單、方位 */
+.qm-pick.best { border-color: color-mix(in srgb, var(--accent) 55%, transparent); }
+.qm-pick .actions { gap: 6px; }
+.qm-pick .actions button { padding: 7px 12px; font-size: 0.88rem; }
+.qm-dirs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 8px 0; }
+.qm-dir { display: grid; gap: 2px; place-items: center; min-height: 74px; padding: 8px 4px; border-radius: 14px; background: var(--surface-2); border: 1px solid var(--line); text-align: center; font-size: 0.86rem; }
+.qm-dir b { font-family: var(--serif); font-size: 1.05rem; }
+.qm-dir.good { border-color: color-mix(in srgb, var(--accent) 60%, transparent); background: rgba(124, 232, 255, 0.08); }
+.qm-dir.bad { background: rgba(255, 143, 163, 0.06); color: var(--muted); }
+.qm-dir.center { color: var(--muted); }
+.qm-range { display: flex; flex-wrap: wrap; gap: 10px; }
+.qm-range .field { flex: 1 1 140px; }
+.qm-section-title { margin: 18px 0 6px; font-size: 1rem; color: var(--accent); }
+.qm-timeline { display: grid; grid-template-columns: repeat(12, 1fr); gap: 3px; margin: 8px 0; }
+.qm-timeline button { display: grid; place-items: center; gap: 2px; min-height: 52px; padding: 4px 0; border-radius: 10px; font-size: 0.72rem; }
+.qm-timeline button b { font-family: var(--serif); font-size: 0.95rem; }
+.qm-timeline button.good { background: rgba(124, 232, 255, 0.14); border-color: color-mix(in srgb, var(--accent) 50%, transparent); }
+.qm-timeline button.bad { background: rgba(255, 143, 163, 0.08); color: var(--muted); }
+.qm-timeline button[aria-pressed="true"] { outline: 2px solid var(--accent); outline-offset: 1px; }
+@media (max-width: 520px) { .qm-timeline { grid-template-columns: repeat(6, 1fr); } }
 
 /* ── 換頁動畫：同一個網站的頁面之間淡入淡出，頂端選單固定不動（支援的瀏覽器才有，其他照常換頁） ── */
 @view-transition { navigation: auto; }
@@ -1675,6 +1725,8 @@ button.primary { box-shadow: 0 0 16px rgba(124, 232, 255, 0.28); }
 .tiles-title { margin: 0 0 14px; text-align: center; font-family: var(--sans); font-size: 0.74rem; font-weight: 500; letter-spacing: 0.4em; color: var(--muted); }
 .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 @media (min-width: 720px) { .tiles { grid-template-columns: repeat(4, 1fr); } }
+.tiles.three { grid-template-columns: repeat(3, 1fr); }
+.tiles.three .cover-text small { display: none; }
 .tiles .cover { aspect-ratio: 1 / 1; box-shadow: none; border-color: rgba(124, 232, 255, 0.16); }
 .tiles .cover img { opacity: 0.6; mix-blend-mode: screen; }
 .tiles .cover-text { padding: 12px 14px; }
@@ -1708,3 +1760,12 @@ button.primary { box-shadow: 0 0 16px rgba(124, 232, 255, 0.28); }
 .ai-ask input { flex: 1; min-width: 0; }
 .ai-cost { margin-top: 8px; font-size: 0.8rem; }
 #ai input[type="password"] { width: 100%; margin: 8px 0; }
+.qm-method-box { margin: 10px 0 4px; }
+.qm-method-box > summary { cursor: pointer; color: var(--accent); font-size: 0.92rem; padding: 6px 0; }
+.qm-highlights .reading-part { margin-top: 12px; }
+.qm-highlights h5 .tone { font-size: 0.85rem; }
+.qm-month-strip { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; margin: 8px 0; }
+.qm-month-strip > div { display: grid; place-items: center; gap: 2px; padding: 6px 2px; border-radius: 10px; background: var(--surface-2); border: 1px solid var(--line); font-size: 0.78rem; text-align: center; }
+.qm-month-strip > div b { font-family: var(--serif); font-size: 0.95rem; }
+.qm-month-strip > div.good { background: rgba(124, 232, 255, 0.12); border-color: color-mix(in srgb, var(--accent) 50%, transparent); }
+.qm-month-strip > div.bad { background: rgba(255, 143, 163, 0.08); color: var(--muted); }

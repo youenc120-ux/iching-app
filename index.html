@@ -20,7 +20,7 @@
     <a class="brand" href="index.html" aria-label="觀象 首頁">觀象</a>
     <button class="menu-btn" type="button" aria-expanded="false" aria-controls="site-menu"><span>全部功能</span></button>
   </header>
-  <nav class="site-menu" id="site-menu" aria-label="全部功能" hidden><section><h2>問一件事</h2><div class="menu-items"><a href="iching.html"><i aria-hidden="true">卦</i>易經卜卦</a><a href="qian.html"><i aria-hidden="true">籤</i>媽祖靈籤</a><a href="tarot.html"><i aria-hidden="true">牌</i>塔羅</a><a href="qimen.html"><i aria-hidden="true">奇</i>奇門遁甲</a></div></section><section><h2>看自己的命</h2><div class="menu-items"><a href="profile.html"><i aria-hidden="true">命</i>我的命盤</a><a href="year.html"><i aria-hidden="true">年</i>年度運勢</a><a href="bazi.html"><i aria-hidden="true">八</i>八字</a><a href="ziwei.html"><i aria-hidden="true">紫</i>紫微斗數</a><a href="astro.html"><i aria-hidden="true">星</i>星盤</a><a href="compat.html"><i aria-hidden="true">合</i>合盤</a><a href="numerology.html"><i aria-hidden="true">數</i>生命靈數</a><a href="name.html"><i aria-hidden="true">名</i>姓名學</a><a href="palm.html"><i aria-hidden="true">掌</i>手相</a></div></section><section><h2>挑日子</h2><div class="menu-items"><a href="almanac.html"><i aria-hidden="true">曆</i>農民曆</a><a href="taisui.html"><i aria-hidden="true">歲</i>犯太歲</a></div></section><section><h2>其他</h2><div class="menu-items"><a href="index.html" class="current" aria-current="page"><i aria-hidden="true">首</i>首頁</a><a href="catalog.html"><i aria-hidden="true">易</i>六十四卦</a><a href="about.html"><i aria-hidden="true">源</i>依據與來源</a><a href="settings.html"><i aria-hidden="true">設</i>設定</a></div></section></nav>
+  <nav class="site-menu" id="site-menu" aria-label="全部功能" hidden><section><h2>奇門遁甲</h2><div class="menu-items"><a href="qimen.html"><i aria-hidden="true">問</i>奇門問事</a><a href="qimen-pick.html"><i aria-hidden="true">擇</i>擇時擇方</a><a href="qimen-pan.html"><i aria-hidden="true">盤</i>奇門排盤</a><a href="qimen-ming.html"><i aria-hidden="true">遁</i>奇門命盤</a></div></section><section><h2>其他占卜</h2><div class="menu-items"><a href="iching.html"><i aria-hidden="true">卦</i>易經卜卦</a><a href="qian.html"><i aria-hidden="true">籤</i>媽祖靈籤</a><a href="tarot.html"><i aria-hidden="true">牌</i>塔羅</a></div></section><section><h2>看自己的命</h2><div class="menu-items"><a href="profile.html"><i aria-hidden="true">命</i>我的命盤</a><a href="year.html"><i aria-hidden="true">年</i>年度運勢</a><a href="bazi.html"><i aria-hidden="true">八</i>八字</a><a href="ziwei.html"><i aria-hidden="true">紫</i>紫微斗數</a><a href="astro.html"><i aria-hidden="true">星</i>星盤</a><a href="compat.html"><i aria-hidden="true">合</i>合盤</a><a href="numerology.html"><i aria-hidden="true">數</i>生命靈數</a><a href="name.html"><i aria-hidden="true">名</i>姓名學</a><a href="palm.html"><i aria-hidden="true">掌</i>手相</a></div></section><section><h2>挑日子</h2><div class="menu-items"><a href="almanac.html"><i aria-hidden="true">曆</i>農民曆</a><a href="taisui.html"><i aria-hidden="true">歲</i>犯太歲</a></div></section><section><h2>其他</h2><div class="menu-items"><a href="index.html" class="current" aria-current="page"><i aria-hidden="true">首</i>首頁</a><a href="catalog.html"><i aria-hidden="true">易</i>六十四卦</a><a href="about.html"><i aria-hidden="true">源</i>依據與來源</a><a href="settings.html"><i aria-hidden="true">設</i>設定</a></div></section></nav>
   <h1 class="sr-only">觀象・今日</h1>
 
   <main class="home">
@@ -28,19 +28,28 @@
     <section class="card ask-box">
       <form id="ask-any" autocomplete="off">
         <label for="ask-any-input" class="sr-only">想問什麼？</label>
-        <div class="ask-row"><input id="ask-any-input" type="text" maxlength="60" placeholder="想問什麼？例如：該不該換工作" enterkeyhint="go"><button class="primary" type="submit">問</button></div>
+        <div class="ask-row"><input id="ask-any-input" type="text" maxlength="60" placeholder="想問什麼？例如：明天去談生意順不順" enterkeyhint="go"><button class="primary" type="submit">問</button></div>
       </form>
       <div id="ask-any-out"></div>
     </section>
     <section class="card today-card" id="today-card"></section>
 
-    <section class="tiles-block" aria-labelledby="tiles-ask">
-      <h2 class="tiles-title" id="tiles-ask">問一件事</h2>
+    <section class="tiles-block" aria-labelledby="tiles-qimen">
+      <h2 class="tiles-title" id="tiles-qimen">奇門遁甲</h2>
       <div class="tiles">
+        <a class="cover t-qimen" href="qimen.html"><img src="images/hex/07.jpg" alt="" decoding="async"><span class="cover-text"><b>奇門問事</b><small>這件事現在做好不好</small></span></a>
+        <a class="cover t-qimen" href="qimen-pick.html"><img src="images/hex/56.jpg" alt="" decoding="async"><span class="cover-text"><b>擇時擇方</b><small>好時辰、往哪走</small></span></a>
+        <a class="cover t-qimen" href="qimen-pan.html"><img src="images/hex/48.jpg" alt="" decoding="async"><span class="cover-text"><b>奇門排盤</b><small>時、日、月、年盤</small></span></a>
+        <a class="cover t-qimen" href="qimen-ming.html"><img src="images/hex/63.jpg" alt="" decoding="async"><span class="cover-text"><b>奇門命盤</b><small>個性、事業、流年</small></span></a>
+      </div>
+    </section>
+
+    <section class="tiles-block" aria-labelledby="tiles-ask">
+      <h2 class="tiles-title" id="tiles-ask">其他占卜</h2>
+      <div class="tiles three">
         <a class="cover t-iching" href="iching.html"><img src="images/hex/01.jpg" alt="" decoding="async"><span class="cover-text"><b>易經卜卦</b><small>先給結論再說原因</small></span></a>
         <a class="cover t-qian" href="qian.html"><img src="images/hex/20.jpg" alt="" decoding="async"><span class="cover-text"><b>媽祖靈籤</b><small>擲筊、抽籤、籤解</small></span></a>
         <a class="cover t-tarot" href="tarot.html"><img src="images/tarot-ink/m00.jpg" alt="" decoding="async"><span class="cover-text"><b>塔羅</b><small>像聊天一樣問牌</small></span></a>
-        <a class="cover t-qimen" href="qimen.html"><img src="images/hex/07.jpg" alt="" decoding="async"><span class="cover-text"><b>奇門遁甲</b><small>好時辰、吉方</small></span></a>
       </div>
     </section>
 

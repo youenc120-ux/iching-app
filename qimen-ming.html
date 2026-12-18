@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="zh-Hant" data-theme="qimen">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#040a14">
+  <meta name="description" content="觀象：農民曆、擇日、易經卜卦、求籤、塔羅、八字、紫微斗數與星盤，排盤與解讀都在你的裝置上完成。">
+  <title>奇門命盤 · 觀象</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC&family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@600;700&display=swap">
+  <link rel="stylesheet" href="style.css">
+  <script src="js/prefs.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="index.html" aria-label="觀象 首頁">觀象</a>
+    <button class="menu-btn" type="button" aria-expanded="false" aria-controls="site-menu"><span>全部功能</span></button>
+  </header>
+  <nav class="site-menu" id="site-menu" aria-label="全部功能" hidden><section><h2>奇門遁甲</h2><div class="menu-items"><a href="qimen.html"><i aria-hidden="true">問</i>奇門問事</a><a href="qimen-pick.html"><i aria-hidden="true">擇</i>擇時擇方</a><a href="qimen-pan.html"><i aria-hidden="true">盤</i>奇門排盤</a><a href="qimen-ming.html" class="current" aria-current="page"><i aria-hidden="true">遁</i>奇門命盤</a></div></section><section><h2>其他占卜</h2><div class="menu-items"><a href="iching.html"><i aria-hidden="true">卦</i>易經卜卦</a><a href="qian.html"><i aria-hidden="true">籤</i>媽祖靈籤</a><a href="tarot.html"><i aria-hidden="true">牌</i>塔羅</a></div></section><section><h2>看自己的命</h2><div class="menu-items"><a href="profile.html"><i aria-hidden="true">命</i>我的命盤</a><a href="year.html"><i aria-hidden="true">年</i>年度運勢</a><a href="bazi.html"><i aria-hidden="true">八</i>八字</a><a href="ziwei.html"><i aria-hidden="true">紫</i>紫微斗數</a><a href="astro.html"><i aria-hidden="true">星</i>星盤</a><a href="compat.html"><i aria-hidden="true">合</i>合盤</a><a href="numerology.html"><i aria-hidden="true">數</i>生命靈數</a><a href="name.html"><i aria-hidden="true">名</i>姓名學</a><a href="palm.html"><i aria-hidden="true">掌</i>手相</a></div></section><section><h2>挑日子</h2><div class="menu-items"><a href="almanac.html"><i aria-hidden="true">曆</i>農民曆</a><a href="taisui.html"><i aria-hidden="true">歲</i>犯太歲</a></div></section><section><h2>其他</h2><div class="menu-items"><a href="index.html"><i aria-hidden="true">首</i>首頁</a><a href="catalog.html"><i aria-hidden="true">易</i>六十四卦</a><a href="about.html"><i aria-hidden="true">源</i>依據與來源</a><a href="settings.html"><i aria-hidden="true">設</i>設定</a></div></section></nav>
+  <header class="page-head">
+    <span class="seal page-seal" aria-hidden="true">命</span>
+    <div><h1>奇門命盤</h1><p class="subtitle">用出生時刻起局：個性、事業、財運、婚姻、健康與流年</p></div>
+  </header>
+
+  <main>
+    <section class="card" id="qm-ming">
+      <h2>出生資料</h2>
+      <div id="birth-form"></div>
+    </section>
+    <div id="result" hidden></div>
+  </main>
+
+  <footer>奇門命盤以出生時刻的時家奇門盤論命，各派看法不一，解讀是簡易判斷，僅供參考。</footer>
+
+  <script src="js/lunar-data.js"></script>
+  <script src="js/hexagrams-1.js"></script>
+  <script src="js/hexagrams-2.js"></script>
+  <script src="js/divination.js"></script>
+  <script src="js/najia.js"></script>
+  <script src="js/birth.js"></script>
+  <script src="js/poster.js"></script>
+  <script src="js/almanac.js"></script>
+  <script src="js/bazi.js"></script>
+  <script src="js/personal.js"></script>
+  <script src="js/compass.js"></script>
+  <script src="js/qimen-core.js"></script>
+  <script src="js/qimen-ui.js"></script>
+  <script src="js/qimen-ming.js"></script>
+  <script src="js/flow.js"></script>
+  <script src="js/pwa.js"></script>
+  <script src="js/glossary.js"></script>
+</body>
+</html>

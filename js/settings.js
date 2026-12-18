@@ -183,3 +183,9 @@ const loadQrLib = () => qrLoading || (qrLoading = new Promise((resolve, reject) 
     box.scrollIntoView({ block: "start" });
   }
 })();
+
+// 奇門流派：拆補／置閏、轉盤／飛盤（所有奇門頁面共用）
+(() => {
+  const box = document.querySelector("#pref-qimen");
+  if (box && typeof qmMethodControls === "function") box.append(qmMethodControls(null));
+})();
