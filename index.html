@@ -25,6 +25,8 @@
 
   <main class="home">
     <section class="hello" id="hello"></section>
+    <section class="card qm-home" id="qm-now" aria-label="此刻的奇門盤"></section>
+    <section class="card qm-home-best" id="qm-best"></section>
     <section class="card ask-box">
       <form id="ask-any" autocomplete="off">
         <label for="ask-any-input" class="sr-only">想問什麼？</label>
@@ -32,8 +34,6 @@
       </form>
       <div id="ask-any-out"></div>
     </section>
-    <section class="card today-card" id="today-card"></section>
-
     <section class="tiles-block" aria-labelledby="tiles-qimen">
       <h2 class="tiles-title" id="tiles-qimen">奇門遁甲</h2>
       <div class="tiles">
@@ -43,6 +43,8 @@
         <a class="cover t-qimen" href="qimen-ming.html"><img src="images/hex/63.jpg" alt="" decoding="async"><span class="cover-text"><b>奇門命盤</b><small>個性、事業、流年</small></span></a>
       </div>
     </section>
+
+    <section class="card today-card" id="today-card"></section>
 
     <section class="tiles-block" aria-labelledby="tiles-ask">
       <h2 class="tiles-title" id="tiles-ask">其他占卜</h2>
@@ -97,6 +99,10 @@
   <script src="js/tarot-minor.js"></script>
   <script src="js/taisui.js"></script>
   <script src="js/home.js"></script>
+  <script src="js/compass.js"></script>
+  <script src="js/qimen-core.js"></script>
+  <script src="js/qimen-ui.js"></script>
+  <script src="js/home-qimen.js"></script>
   <script src="js/cosmos3d.js"></script>
   <script src="js/ask-router.js"></script>
   <script src="js/share.js"></script>
