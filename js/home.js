@@ -38,20 +38,20 @@
   const nextT = today.term ? null : nextTerm(year, month, day);
   const tags = [...today.festivals, today.term ? `今日${today.term}` : null, nextT ? `${nextT.days} 天後${nextT.name}` : null].filter(Boolean);
   document.querySelector("#today-card").append(
-    el("p", "today-gz", `${today.gz.year}年・${today.gz.month}月・${today.gz.day}日${tags.length ? `　${tags.join("　")}` : ""}`),
+    el("p", "today-gz", `農曆${LUNAR_MONTHS[today.lunar.month - 1]}月${lunarDayName(today.lunar.day)}　${today.gz.year}年・${today.gz.month}月・${today.gz.day}日${tags.length ? `　${tags.join("　")}` : ""}`),
     el("div", "today-yj", [
       el("b", "yi", "宜"), el("span", null, today.yi.slice(0, 4).join("、")),
       el("b", "ji", "忌"), el("span", null, today.ji.slice(0, 4).join("、")),
     ]),
     el("p", "today-facts", `${today.yellow ? "黃道吉日" : "黑道日"}${today.stars.length ? `・${today.stars.map((x) => x.name).join("、")}` : ""}・沖${today.clashAnimal}・吉時 ${today.hours.filter((h) => h.good).map((h) => h.branch).join("、")}`),
-    (() => { const a = el("a", "link", "看完整農民曆 ›"); a.href = "almanac.html"; return a; })(),
+    (() => { const a = el("a", "link", "看完整農民曆"); a.href = "almanac.html"; return a; })(),
   );
 
   // 今日塔羅：今天在塔羅頁抽過就顯示，沒有就提示去抽
   const tarotBox = document.querySelector("#today-tarot");
   let drawn = null;
   try { drawn = (JSON.parse(localStorage.getItem("tarot-daily")) || {})[`${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`]; } catch { /* 沒有紀錄 */ }
-  const go = el("a", "link", drawn ? "到塔羅頁看完整解讀 ›" : "去抽今天的牌 ›");
+  const go = el("a", "link", drawn ? "到塔羅頁看完整解讀" : "去抽今天的牌");
   go.href = "tarot.html";
   if (drawn && TAROT[drawn.card]) {
     const card = TAROT[drawn.card];
@@ -59,12 +59,12 @@
     const img = el("img", drawn.reversed ? "reversed" : "");
     img.src = `images/${drawn.deck === "classic" ? "tarot" : "tarot-ink"}/${card.img}.jpg`;
     img.alt = card.name;
-    tarotBox.append(el("h3", null, "今日塔羅"), el("div", "today-tarot-body", [
+    tarotBox.append(el("h2", null, "今日塔羅"), el("div", "today-tarot-body", [
       el("div", "today-tarot-card", [img]),
       el("div", null, [el("h3", null, `${card.name}${drawn.reversed ? "（逆位）" : ""}`), el("p", "tarot-keywords", side.keywords), el("p", null, side.general), go]),
     ]));
   } else {
-    tarotBox.append(el("h3", null, "今日塔羅"), el("div", "today-tarot-body", [
+    tarotBox.append(el("h2", null, "今日塔羅"), el("div", "today-tarot-body", [
       el("div", "today-tarot-card empty", [el("div", "card-back")]),
       el("div", null, [el("p", null, "今天還沒抽牌。一天一張，看看今天的能量。"), go]),
     ]));
@@ -73,19 +73,7 @@
   // 已儲存的人的今日運勢
   const people = loadPeople();
 
-  // 打招呼：依時間說早安、午安或晚安，有存人的話加上第一個人的名字
-  const hour = now.getHours();
-  const greeting = hour < 5 ? "夜深了" : hour < 11 ? "早安" : hour < 14 ? "午安" : hour < 18 ? "下午好" : "晚安";
-  const me = people[0] && people[0].name !== "我" ? `，${people[0].name}` : "";
-  // 星軌圓盤：國曆日期、農曆，外圈會慢慢轉
-  document.querySelector("#hello").append(
-    el("div", "orb", [el("div", "orb-face", [
-      el("p", "orb-month", `${month} 月・星期${WEEKDAYS[today.weekday]}`),
-      el("p", "orb-day", String(day)),
-      el("p", "orb-lunar", `農曆${LUNAR_MONTHS[today.lunar.month - 1]}月${lunarDayName(today.lunar.day)}`),
-    ])]),
-    el("p", "hello-greet", [greeting, me ? "，" : "", me ? el("em", null, me.slice(1)) : ""]),
-  );
+  document.querySelector("#today-title").textContent = `${month}月${day}日　星期${WEEKDAYS[today.weekday]}`;
   // 第一次來：簡單說明怎麼用（按「知道了」之後不再出現；設定頁可以叫回來）
   let welcomed = true;
   try { welcomed = !!localStorage.getItem("iching-welcome"); } catch { /* 讀不到就不顯示 */ }
@@ -93,10 +81,10 @@
     const ok = el("button", "primary", "知道了");
     ok.type = "button";
     const link = (href, text) => Object.assign(el("a", null, text), { href });
-    const card = el("section", "card welcome-card", [
-      el("h2", null, "第一次來？三個開始的方式"),
+    const card = el("section", "film-sec welcome-card", [
+      el("h2", null, "第一次來？這樣開始"),
       el("ol", "welcome-steps", [
-        el("li", null, ["下面是此刻的奇門盤：每格是一個方位，點任何一格看白話解說；綠色是吉方。"]),
+        el("li", null, ["上面的羅盤是此刻的奇門盤：左右轉動換時辰，點任何一個方位就進城門看白話解說；門推得開是可以去，推不開就先避開。"]),
         el("li", null, ["有想問的事：在「想問什麼？」打字，會用", link("qimen.html", "奇門問事"), "幫你看時機和方位；要挑日子時辰就到", link("qimen-pick.html", "擇時擇方"), "。"]),
         el("li", null, ["填一次生日（", link("qimen-ming.html", "奇門命盤"), "或", link("profile.html", "我的命盤"), "），之後每個地方都會結合你的命盤。看不懂的名詞（像值符、用神）點一下就有解釋。"]),
       ]),
@@ -107,7 +95,7 @@
       try { localStorage.setItem("iching-welcome", "1"); } catch { /* 存不了就下次再顯示 */ }
       card.remove();
     });
-    document.querySelector("#hello").after(card);
+    document.querySelector("#welcome").append(card);
   }
   const box = document.querySelector("#today-people");
   if (!people.length) {
@@ -140,7 +128,7 @@
           return items.length ? `${person.name}（屬${r.animal}）：${items.join("，")}` : null;
         } catch { return null; }
       }).filter(Boolean);
-      const more = el("a", "link", "看犯太歲與每月運勢 ›");
+      const more = el("a", "link", "看犯太歲與每月運勢");
       more.href = "taisui.html";
       box.append(el("div", "reading-part person-day ts-home", [
         el("h5", null, [el("b", null, `${tsYear} 犯太歲・車關`)]),

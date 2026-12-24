@@ -13,7 +13,6 @@ const TOPIC_CHOICES = [
 ];
 const ACCURACY_CHOICES = [["yes", "準"], ["no", "不準"], ["", "還不知道"]];
 const HISTORY_KEY = "iching-history";
-const SOUND_KEY = "iching-sound";
 const HISTORY_LIMIT = 200;
 
 // 使用者若在系統設定了「減少動態效果」，就跳過等待與動畫
@@ -52,11 +51,12 @@ function writeStore(key, value) {
 }
 
 // ── 音效與震動 ── 用 Web Audio 直接合成，不需要音檔
-let soundOn = readStore(SOUND_KEY, "on") === "on";
+// 開關是頂端的「聲音開／關」，全站共用（sound.js）
+const soundOn = () => SOUND.on;
 let audioContext = null;
 
 function tone(frequency, delay, duration, volume, type = "sine") {
-  if (!soundOn) return;
+  if (!soundOn()) return;
   try {
     audioContext ??= new (window.AudioContext || window.webkitAudioContext)();
     if (audioContext.state === "suspended") audioContext.resume();
@@ -75,7 +75,7 @@ function tone(frequency, delay, duration, volume, type = "sine") {
   }
 }
 
-const buzz = (ms) => { if (soundOn && navigator.vibrate) navigator.vibrate(ms); };
+const buzz = (ms) => { if (soundOn() && navigator.vibrate) navigator.vibrate(ms); };
 
 // 三枚銅錢先後落地的清脆聲
 function playCoins(delay) {
@@ -636,10 +636,6 @@ function selectMethod(next) {
   }
 }
 
-function renderSoundButton() {
-  $("#btn-sound").textContent = `音效震動：${soundOn ? "開" : "關"}`;
-}
-
 $("#topics").append(...TOPIC_CHOICES.map(([key, label]) => {
   const button = el("button", key === topic ? "active" : "", label);
   button.type = "button";
@@ -656,11 +652,6 @@ $("#btn-step").addEventListener("click", () => cast(false));
 $("#btn-all").addEventListener("click", () => cast(true));
 $("#btn-time").addEventListener("click", () => castMeihua(true));
 $("#btn-numbers").addEventListener("click", () => castMeihua(false));
-$("#btn-sound").addEventListener("click", () => {
-  soundOn = !soundOn;
-  writeStore(SOUND_KEY, soundOn ? "on" : "off");
-  renderSoundButton();
-});
 $("#btn-export").addEventListener("click", exportHistory);
 $("#btn-import").addEventListener("click", () => $("#import-file").click());
 $("#import-file").addEventListener("change", (event) => {
@@ -683,6 +674,5 @@ $("#btn-clear").addEventListener("click", () => {
   }
 });
 
-renderSoundButton();
 selectMethod("coin");
 renderHistory();

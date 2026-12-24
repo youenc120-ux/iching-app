@@ -107,7 +107,7 @@ function askRoutes(question) {
       el("p", "ask-heard", pickDay ? `我讀到的是：你想挑一個適合${pickDay}的日子。` : askSummary(parsed)),
       el("p", "hint", "建議這樣問（第一個最適合，點了問題會自動帶過去）："),
       ...top.map((r, i) => link(r, q, `ask-route${i === 0 ? " best" : ""}`, [el("b", null, r.title), el("small", null, r.why)])),
-      more.length ? el("p", "ask-more", ["也可以用：", ...more.flatMap((r, i) => [i ? "、" : "", link(r, q, null, r.title)])]) : null,
+      more.length ? el("p", "ask-more", ["也可以用：", ...more.flatMap((r, i) => [i ? "、" : "", link(r, q, null, r.title)])]) : "",
     );
   });
 })();

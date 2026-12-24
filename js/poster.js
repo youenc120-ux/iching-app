@@ -1,8 +1,9 @@
 // 把結果存成圖片：共用的畫布、主題配色、文字換行與分享／下載。各頁只負責畫自己的內容。
 
 const SITE_NAME = "觀象";
-// 圖片和網站同一套：星夜底、金色重點
-const POSTER_PAPER = { top: "#0b2233", bottom: "#040a14", ink: "#e6f2f7", muted: "#92b2bf", accent: "#7ce8ff", line: "rgba(255,255,255,0.18)", panel: "rgba(255,255,255,0.07)" };
+// 圖片和網站同一套：雲海、墨色底、淡玉色重點
+let posterScene = null; // 有「存成圖片」按鈕時才載入
+const POSTER_PAPER = { top: "#141c1d", bottom: "#0d1314", ink: "#edf1ee", muted: "#a3b0ad", accent: "#bfeed6", line: "rgba(255,255,255,0.18)", panel: "rgba(255,255,255,0.07)" };
 const POSTER_THEMES = Object.fromEntries(["iching","bazi","ziwei","astro","qian","almanac","numero","name","tarot","compat"].map((key) => [key, POSTER_PAPER]));
 const POSTER_ELEMENT_COLORS = { 木: "#6fd3a0", 火: "#ff8a6e", 土: "#e8c070", 金: "#c3cad8", 水: "#7cb8ff" };
 const POSTER_SERIF = '"Noto Serif TC", "Songti TC", "PMingLiU", serif';
@@ -20,22 +21,18 @@ function createPoster(themeName, heading) {
   gradient.addColorStop(1, colors.bottom);
   ctx.fillStyle = gradient;
   ctx.fillRect(0, 0, 1080, 1350);
-  // 神秘宇宙：上方一團青光、散落的星點
-  const glow = ctx.createRadialGradient(540, 120, 0, 540, 120, 640);
-  glow.addColorStop(0, "rgba(124,232,255,0.16)");
-  glow.addColorStop(1, "rgba(124,232,255,0)");
-  ctx.fillStyle = glow;
-  ctx.fillRect(0, 0, 1080, 1350);
-  ctx.fillStyle = "rgba(230,242,247,0.45)";
-  for (let i = 0; i < 80; i++) {
-    ctx.beginPath();
-    ctx.arc((i * 337 + 91) % 1080, (i * 571 + 53) % 1350, i % 6 === 0 ? 2.2 : 1.1, 0, Math.PI * 2);
-    ctx.fill();
+  // 上方是夜裡的雲海，往下融進墨色（照片還沒載好就只用底色）
+  if (posterScene && posterScene.complete && posterScene.naturalWidth) {
+    ctx.globalAlpha = 0.75;
+    ctx.drawImage(posterScene, 0, 620, 1080, 900, 0, 0, 1080, 900);
+    ctx.globalAlpha = 1;
+    const fade = ctx.createLinearGradient(0, 0, 0, 900);
+    fade.addColorStop(0, "rgba(13,19,20,0.45)");
+    fade.addColorStop(0.35, "rgba(13,19,20,0.62)");
+    fade.addColorStop(1, colors.bottom);
+    ctx.fillStyle = fade;
+    ctx.fillRect(0, 0, 1080, 902);
   }
-  ctx.strokeStyle = colors.line;
-  ctx.lineWidth = 2;
-  posterRoundRect(ctx, 40, 40, 1000, 1270, 36);
-  ctx.stroke();
 
   ctx.textAlign = "center";
   ctx.fillStyle = colors.accent;
@@ -57,11 +54,10 @@ function posterRoundRect(ctx, x, y, width, height, radius) {
   ctx.closePath();
 }
 
-// 半透明底板，用來襯住一塊內容
+// 一塊內容的開頭：上面一條細線，不裝框
 function posterPanel(ctx, colors, x, y, width, height) {
-  ctx.fillStyle = colors.panel;
-  posterRoundRect(ctx, x, y, width, height, 28);
-  ctx.fill();
+  ctx.fillStyle = colors.line;
+  ctx.fillRect(x, y, width, 2);
 }
 
 // 中文逐字換行，回傳畫完後的 y 座標
@@ -107,12 +103,14 @@ async function savePoster(canvas, name) {
 
 // 產生一顆「存成圖片」按鈕；draw 回傳畫好的 canvas
 function posterButton(draw, name) {
+  if (!posterScene) { posterScene = new Image(); posterScene.src = "images/cinema/night.webp"; }
   const button = document.createElement("button");
   button.type = "button";
   button.textContent = "存成圖片";
   button.addEventListener("click", async () => {
     // 先等網頁字體載完，圖上的字才不會退回系統字體
     if (document.fonts && document.fonts.ready) await document.fonts.ready;
+    await posterScene.decode().catch(() => { /* 沒有照片就用底色 */ });
     savePoster(draw(), name);
   });
   return button;

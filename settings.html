@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#040a14">
+  <meta name="theme-color" content="#0d1314">
   <meta name="description" content="觀象：易經卜卦、八字、紫微斗數、西洋星盤與合盤，排盤與解讀都在你的裝置上完成。">
   <title>設定 · 觀象</title>
   <link rel="manifest" href="manifest.webmanifest">
@@ -11,11 +11,13 @@
   <link rel="apple-touch-icon" href="icons/icon-192.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC&family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@600;700&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC&family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@600;700;900&display=swap">
   <link rel="stylesheet" href="style.css">
   <script src="js/prefs.js"></script>
 </head>
 <body>
+  <script src="js/sound.js"></script>
+  <script src="js/cinema.js"></script>
   <header class="topbar">
     <a class="brand" href="index.html" aria-label="觀象 首頁">觀象</a>
     <button class="menu-btn" type="button" aria-expanded="false" aria-controls="site-menu"><span>全部功能</span></button>
@@ -36,6 +38,7 @@
       <label>主題</label>
       <div class="tabs" id="pref-mode" role="group" aria-label="主題"></div>
       <label class="check pref-elder"><input type="checkbox" id="pref-elder"> 長輩模式：字再大一號、行距加寬、按鈕加大、關掉動畫</label>
+      <label class="check pref-elder"><input type="checkbox" id="pref-sound"> 聲音：風聲、鐘聲、開門聲與擲錢的聲音（右上角也能開關）</label>
       <label class="check pref-elder"><input type="checkbox" id="pref-terms"> 名詞小幫手：結果裡的專有名詞（用神、化忌、值符⋯⋯）加上虛線，點一下看白話解釋</label>
       <button class="pref-welcome" type="button" id="pref-welcome">重新顯示首頁的新手導覽</button>
       <p class="hint">設定只存在這支手機上，每一頁都會套用。</p>

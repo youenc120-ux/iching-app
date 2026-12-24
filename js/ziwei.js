@@ -219,7 +219,7 @@ function renderZiwei(birth) {
   root.append(el("section", "card", [el("h2", null, `${input.name || ""}的命盤`),
     note ? el("p", "hint", note) : null,
     board,
-    el("p", "hint", "金框的是命宮，淡金底的是目前所在的大限。星名右下的小字是亮度（廟、旺、得地、利益、平和、不得地、落陷），彩色標籤是生年四化。"),
+    el("p", "hint", "上方有亮線的是命宮，歲數是綠色的是目前所在的大限。星名右下的小字是亮度（廟、旺、得地、利益、平和、不得地、落陷），彩色字是生年四化。"),
     el("div", "actions summary-actions", [posterButton(() => ziweiPoster(input, chart), `觀象-紫微-${input.name || "命盤"}.png`)])]));
 
   // 解讀
@@ -360,7 +360,7 @@ function ziweiPoster(birth, chart) {
     const palace = chart.palaces[branch];
     const x = left + (i % 4) * size, y = top + Math.floor(i / 4) * size;
     posterPanel(ctx, colors, x + 6, y + 6, size - 12, size - 12);
-    if (palace.name === "命宮") { ctx.strokeStyle = colors.accent; ctx.lineWidth = 3; posterRoundRect(ctx, x + 6, y + 6, size - 12, size - 12, 28); ctx.stroke(); }
+    if (palace.name === "命宮") { ctx.fillStyle = colors.accent; ctx.fillRect(x + 6, y + 6, size - 12, 4); }
     ctx.textAlign = "left";
     ctx.fillStyle = colors.accent;
     ctx.font = `700 30px ${POSTER_SERIF}`;

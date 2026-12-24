@@ -309,6 +309,7 @@ let busy = false;
 let aiShownFor = null; // 這一輪已經打開過「問 AI」就不再列出
 
 function scrollToEnd(node) {
+  if (!thread().querySelector(".msg.user") && scrollY < 40) return; // 剛打開時停在頁首，不自己往下捲
   const rect = node.getBoundingClientRect();
   if (rect.bottom > window.innerHeight - 90 || rect.top < 60) node.scrollIntoView({ behavior: instant ? "auto" : "smooth", block: "end" });
 }

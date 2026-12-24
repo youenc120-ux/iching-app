@@ -11,7 +11,7 @@ function applyUiPrefs(prefs = readUiPrefs()) {
   if (prefs.elder) root.dataset.elder = "1";
   else delete root.dataset.elder;
   const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.content = root.dataset.mode === "light" ? "#eef4f7" : "#040a14";
+  if (meta) meta.content = root.dataset.mode === "light" ? "#eceeeb" : "#0d1314";
 }
 applyUiPrefs();
 

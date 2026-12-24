@@ -3,19 +3,21 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#040a14">
-  <meta name="description" content="觀象：易經卜卦、八字、紫微斗數、西洋星盤與合盤，排盤與解讀都在你的裝置上完成。">
+  <meta name="theme-color" content="#0d1314">
+  <meta name="description" content="觀象：奇門遁甲看時機與方位，也有易經卜卦、八字、紫微斗數、西洋星盤與合盤，排盤與解讀都在你的裝置上完成。">
   <title>觀象</title>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon-192.png">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC&family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@600;700&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC&family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@600;700;900&display=swap">
   <link rel="stylesheet" href="style.css">
   <script src="js/prefs.js"></script>
 </head>
-<body>
+<body class="film-home">
+  <script src="js/sound.js"></script>
+  <script src="js/cinema.js"></script>
   <header class="topbar">
     <a class="brand" href="index.html" aria-label="觀象 首頁">觀象</a>
     <button class="menu-btn" type="button" aria-expanded="false" aria-controls="site-menu"><span>全部功能</span></button>
@@ -24,64 +26,35 @@
   <h1 class="sr-only">觀象・今日</h1>
 
   <main class="home">
-    <section class="hello" id="hello"></section>
-    <section class="card qm-home" id="qm-now" aria-label="此刻的奇門盤"></section>
-    <section class="card qm-home-best" id="qm-best"></section>
-    <section class="card ask-box">
-      <form id="ask-any" autocomplete="off">
-        <label for="ask-any-input" class="sr-only">想問什麼？</label>
-        <div class="ask-row"><input id="ask-any-input" type="text" maxlength="60" placeholder="想問什麼？例如：明天去談生意順不順" enterkeyhint="go"><button class="primary" type="submit">問</button></div>
-      </form>
-      <div id="ask-any-out"></div>
+    <section class="film-stage" id="film-stage" tabindex="0" role="group" aria-label="時辰羅盤：左右鍵換時辰，Enter 看最好的方位">
+      <canvas id="film-dial" aria-hidden="true"></canvas>
+      <div class="film-sky" aria-live="polite"><p id="film-when"></p><p class="film-dir" id="film-dir"></p><p id="film-word"></p><p class="tip">轉羅盤換時辰，點方位進城門</p></div>
     </section>
-    <section class="tiles-block" aria-labelledby="tiles-qimen">
-      <h2 class="tiles-title" id="tiles-qimen">奇門遁甲</h2>
-      <div class="tiles">
-        <a class="cover t-qimen" href="qimen.html"><img src="images/hex/07.jpg" alt="" decoding="async"><span class="cover-text"><b>奇門問事</b><small>這件事現在做好不好</small></span></a>
-        <a class="cover t-qimen" href="qimen-pick.html"><img src="images/hex/56.jpg" alt="" decoding="async"><span class="cover-text"><b>擇時擇方</b><small>好時辰、往哪走</small></span></a>
-        <a class="cover t-qimen" href="qimen-pan.html"><img src="images/hex/48.jpg" alt="" decoding="async"><span class="cover-text"><b>奇門排盤</b><small>時、日、月、年盤</small></span></a>
-        <a class="cover t-qimen" href="qimen-ming.html"><img src="images/hex/63.jpg" alt="" decoding="async"><span class="cover-text"><b>奇門命盤</b><small>個性、事業、流年</small></span></a>
-      </div>
-    </section>
-
-    <section class="card today-card" id="today-card"></section>
-
-    <section class="tiles-block" aria-labelledby="tiles-ask">
-      <h2 class="tiles-title" id="tiles-ask">其他占卜</h2>
-      <div class="tiles three">
-        <a class="cover t-iching" href="iching.html"><img src="images/hex/01.jpg" alt="" decoding="async"><span class="cover-text"><b>易經卜卦</b><small>先給結論再說原因</small></span></a>
-        <a class="cover t-qian" href="qian.html"><img src="images/hex/20.jpg" alt="" decoding="async"><span class="cover-text"><b>媽祖靈籤</b><small>擲筊、抽籤、籤解</small></span></a>
-        <a class="cover t-tarot" href="tarot.html"><img src="images/tarot-ink/m00.jpg" alt="" decoding="async"><span class="cover-text"><b>塔羅</b><small>像聊天一樣問牌</small></span></a>
-      </div>
-    </section>
-
-    <section class="tiles-block" aria-labelledby="tiles-me">
-      <h2 class="tiles-title" id="tiles-me">看命・挑日子</h2>
-      <div class="tiles">
-        <a class="cover t-profile" href="profile.html"><img src="images/tarot-ink/m21.jpg" alt="" decoding="async"><span class="cover-text"><b>我的命盤</b><small>八字、紫微、星盤</small></span></a>
-        <a class="cover t-year" href="year.html"><img src="images/tarot-ink/m10.jpg" alt="" decoding="async"><span class="cover-text"><b>年度運勢</b><small>今年、明年的重點</small></span></a>
-        <a class="cover t-almanac" href="almanac.html"><img src="images/hex/11.jpg" alt="" decoding="async"><span class="cover-text"><b>農民曆</b><small>宜忌、吉時、擇日</small></span></a>
-        <a class="cover t-taisui" href="taisui.html"><img src="images/hex/51.jpg" alt="" decoding="async"><span class="cover-text"><b>犯太歲</b><small>每月運勢、車關</small></span></a>
-      </div>
-      <p class="hint tiles-more">八字、紫微、星盤、合盤、生命靈數、姓名學、手相，都在右上角「全部功能」。</p>
-    </section>
-
-    <section class="card people-card">
-      <h2>家人今日</h2>
-      <div id="today-people"></div>
-    </section>
-
-    <section class="tiles-block" aria-labelledby="rail-daily">
-      <h2 class="tiles-title" id="rail-daily">今天的一卦一牌</h2>
-      <div class="rail rail-cards">
-        <section class="card daily">
-          <h3>今日一卦 <span class="daily-ganzhi" id="today-ganzhi"></span></h3>
-          <div class="daily-hex" id="today-hex"></div>
-        </section>
-        <section class="card today-tarot" id="today-tarot"></section>
-      </div>
-    </section>
+    <div class="film-after">
+      <div id="welcome"></div>
+      <section class="film-reel"><h2>接下來的好時辰</h2><div id="film-picks"></div><p class="film-more"><a class="link" href="qimen-pick.html">幫我挑某件事的好時辰</a></p></section>
+      <section class="film-sec rv ask-box">
+        <h2>想問什麼？</h2>
+        <form id="ask-any" autocomplete="off">
+          <label for="ask-any-input" class="sr-only">想問什麼？</label>
+          <div class="ask-row"><input id="ask-any-input" type="text" maxlength="60" placeholder="明天談生意順不順" enterkeyhint="go"><button type="submit">問</button></div>
+        </form>
+        <div id="ask-any-out"></div>
+      </section>
+      <section class="film-sec rv"><h2 id="film-grid-title">此刻九宮</h2><div id="film-grid"></div><div class="ts-badges" id="film-flags"></div><p class="film-more"><a class="link" id="film-pan" href="qimen-pan.html">看完整排盤</a></p></section>
+      <section class="film-sec"><h2 class="sr-only">奇門遁甲</h2><div class="film-list big rv"><a href="qimen.html">奇門問事<small>時機好不好</small></a><a href="qimen-pick.html">擇時擇方<small>何時、往哪走</small></a><a href="qimen-pan.html">奇門排盤<small>時日月年</small></a><a href="qimen-ming.html">奇門命盤<small>個性與流年</small></a></div></section>
+      <section class="film-sec rv today-card"><h2 id="today-title">今天</h2><div id="today-card"></div></section>
+      <section class="film-sec people-card rv"><h2>家人今日</h2><div id="today-people"></div></section>
+      <section class="film-sec rv daily"><h2>今日一卦</h2><p class="meta" id="today-ganzhi"></p><div class="daily-hex" id="today-hex"></div></section>
+      <section class="film-sec rv today-tarot" id="today-tarot"></section>
+      <section class="film-sec"><h2>其他占卜</h2><div class="film-list rv"><a href="iching.html">易經卜卦<small>先給結論</small></a><a href="qian.html">媽祖靈籤<small>擲筊抽籤</small></a><a href="tarot.html">塔羅<small>聊天問牌</small></a></div></section>
+      <section class="film-sec"><h2>看命・挑日子</h2><div class="film-list rv"><a href="profile.html">我的命盤<small>八字、紫微、星盤</small></a><a href="year.html">年度運勢<small>今年、明年</small></a><a href="almanac.html">農民曆<small>宜忌、擇日</small></a><a href="taisui.html">犯太歲<small>每月運勢、車關</small></a></div></section>
+    </div>
   </main>
+
+  <div class="film-gate" aria-hidden="true"><div class="gate-frame"><div class="gate-glow"></div><div class="gate-leaf l"></div><div class="gate-leaf r"></div><img src="images/cinema/gate.webp" alt="" decoding="async"></div><div class="gate-veil"></div></div>
+  <div class="film-detail" role="dialog" aria-modal="true" aria-label="方位詳解" tabindex="-1" inert><div></div></div>
+  <button class="film-out" type="button">關閉</button>
 
   <footer>占卜與命理是整理思緒的工具，不能預測未來。健康、法律、財務的決定，請找專業人士。</footer>
 
@@ -102,8 +75,7 @@
   <script src="js/compass.js"></script>
   <script src="js/qimen-core.js"></script>
   <script src="js/qimen-ui.js"></script>
-  <script src="js/home-qimen.js"></script>
-  <script src="js/cosmos3d.js"></script>
+  <script src="js/home-cinema.js"></script>
   <script src="js/ask-router.js"></script>
   <script src="js/share.js"></script>
   <script src="js/flow.js"></script>

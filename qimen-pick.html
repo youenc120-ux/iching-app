@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#040a14">
+  <meta name="theme-color" content="#0d1314">
   <meta name="description" content="觀象：農民曆、擇日、易經卜卦、求籤、塔羅、八字、紫微斗數與星盤，排盤與解讀都在你的裝置上完成。">
   <title>奇門擇時擇方 · 觀象</title>
   <link rel="manifest" href="manifest.webmanifest">
@@ -11,11 +11,13 @@
   <link rel="apple-touch-icon" href="icons/icon-192.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC&family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@600;700&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC&family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@600;700;900&display=swap">
   <link rel="stylesheet" href="style.css">
   <script src="js/prefs.js"></script>
 </head>
 <body>
+  <script src="js/sound.js"></script>
+  <script src="js/cinema.js"></script>
   <header class="topbar">
     <a class="brand" href="index.html" aria-label="觀象 首頁">觀象</a>
     <button class="menu-btn" type="button" aria-expanded="false" aria-controls="site-menu"><span>全部功能</span></button>
@@ -29,7 +31,7 @@
   <main>
     <section class="card no-fold" id="qm-now-card">
       <h2>現在往哪走</h2>
-      <p class="hint">此刻這個時辰，八個方向的吉凶。綠框是三吉門（開、休、生）且條件不錯的方位，點方向可以用手機指南針找方向。</p>
+      <p class="hint">此刻這個時辰，八個方向的吉凶。綠字是三吉門（開、休、生）且條件不錯的方位，點方向可以用手機指南針找方向。</p>
       <div id="qm-now-dirs"></div>
       <h3 class="qm-section-title">今天每個時辰</h3>
       <p class="hint">點一個時辰，上面的方位就換成那個時辰的。</p>

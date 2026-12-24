@@ -134,7 +134,7 @@
       el("div", "qm-head", [el("b", null, head.pillars), el("span", null, `${head.ju}・${head.method}`), el("span", null, head.lead)]),
       qmBoard(chart, { use: p.n, me: j.mePalace }),
       qmBoardLegend(),
-      el("p", "hint", `金框是用神，「你」是${mine ? "你的年命（出生年的天干）" : "日干"}所在。`),
+      el("p", "hint", `標「用」的是用神，「你」是${mine ? "你的年命（出生年的天干）" : "日干"}所在。`),
       el("details", "qm-method-box", [el("summary", null, "切換流派（拆補／置閏、轉盤／飛盤）"), qmMethodControls(() => last && render(last.date, last.key, last.question))]),
       el("p", null, [panLink]),
     ]);

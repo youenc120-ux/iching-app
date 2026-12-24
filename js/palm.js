@@ -123,7 +123,7 @@ function palmSvg(lines, mirror, className = "palm-svg") {
   document.body.append(viewer);
   const openViewer = (src) => {
     viewerImg.src = src;
-    viewer.showModal();
+    viewer.showModal(); viewer.scrollTop = 0;
     requestAnimationFrame(() => {
       viewerScroll.scrollLeft = (viewerScroll.scrollWidth - viewerScroll.clientWidth) / 2;
       viewerScroll.scrollTop = (viewerScroll.scrollHeight - viewerScroll.clientHeight) * 0.6;

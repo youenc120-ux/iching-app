@@ -1,7 +1,7 @@
 // 設定頁：顯示設定、備份與還原、用 QR code 把家人的出生資料傳到另一支手機。
 // 需要 prefs.js、birth.js（loadPeople、el）。備份只處理本站自己的資料（以下列字首開頭的 localStorage 項目）。
 
-const APP_PREFIXES = ["iching-", "qian-", "tarot-", "palm-", "taisui-", "ui-"];
+const APP_PREFIXES = ["iching-", "qian-", "tarot-", "palm-", "taisui-", "ui-", "guanxiang-"];
 const SITE_BASE = "https://youenc120-ux.github.io/iching-app/";
 const QR_LIB = "https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js";
 
@@ -68,10 +68,14 @@ const loadQrLib = () => qrLoading || (qrLoading = new Promise((resolve, reject) 
     }
   };
   segment($("#pref-font"), "font", [["m", "標準"], ["l", "大"], ["xl", "特大"]]);
-  segment($("#pref-mode"), "mode", [["night", "宇宙（深色）"], ["light", "淺色"]]);
+  segment($("#pref-mode"), "mode", [["night", "夜色（深色）"], ["light", "淺色"]]);
   const elder = $("#pref-elder");
   elder.checked = !!prefs.elder;
   elder.addEventListener("change", () => { prefs.elder = elder.checked; save(); });
+  const sound = $("#pref-sound");
+  sound.checked = SOUND.on;
+  sound.addEventListener("change", () => { if (SOUND.on !== sound.checked) document.querySelector(".snd-btn").click(); });
+  document.addEventListener("click", (e) => { if (e.target.closest(".snd-btn")) sound.checked = SOUND.on; });
   const terms = $("#pref-terms");
   terms.checked = prefs.terms !== "off";
   terms.addEventListener("change", () => { prefs.terms = terms.checked ? "on" : "off"; save(); });

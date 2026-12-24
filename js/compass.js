@@ -51,7 +51,7 @@ async function openCompass(direction, label) {
     el("div", "actions", [close]),
   ]);
   document.body.append(dialog);
-  dialog.showModal();
+  dialog.showModal(); dialog.scrollTop = 0;
 
   let heading = null;
   const draw = () => {

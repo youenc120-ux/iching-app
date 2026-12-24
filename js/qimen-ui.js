@@ -64,7 +64,7 @@ function qmPalaceSheet(chart, p) {
   dialog.addEventListener("close", () => dialog.remove());
   dialog.addEventListener("click", (e) => { if (e.target === dialog) dialog.close(); });
   document.body.append(dialog);
-  dialog.showModal();
+  dialog.showModal(); dialog.scrollTop = 0;
 }
 
 // 盤頭：四柱、節氣、局、值符值使、旬空馬星
